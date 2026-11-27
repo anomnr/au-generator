@@ -13,7 +13,7 @@ export interface CropArea {
 /** Ambil file gambar pertama dari clipboard / drag & drop */
 export function imageFileFrom(data: DataTransfer | null | undefined): File | null {
   if (!data) return null
-  for (const f of Array.from(data.files ?? [])) if (f.type.startsWith('image/')) return f
+  for (const f of Array.from(data.files ?? [])) if (f.type.startsWith('image/') || isHeic(f)) return f
   for (const item of Array.from(data.items ?? [])) {
     if (item.kind === 'file' && item.type.startsWith('image/')) {
       const f = item.getAsFile()
@@ -23,11 +23,35 @@ export function imageFileFrom(data: DataTransfer | null | undefined): File | nul
   return null
 }
 
+export const HEIC_MESSAGE =
+  'Foto HEIC (format iPhone) tidak bisa dibuka. Ubah dulu ke JPG, atau screenshot fotonya lalu upload screenshot itu.'
+
+/** Foto HEIC/HEIF dari iPhone (MIME sering kosong di Windows, jadi cek ekstensinya juga) */
+export function isHeic(file: Pick<File, 'type' | 'name'>): boolean {
+  return /image\/hei[cf](-sequence)?/i.test(file.type) || /\.hei[cf]$/i.test(file.name)
+}
+
+type HeicConverter = (opts: { blob: Blob; toType?: string; quality?: number }) => Promise<Blob | Blob[]>
+
+/**
+ * Konversi HEIC/HEIF → JPEG di browser. heic2any (±1 MB) di-import dinamis,
+ * jadi hanya diunduh kalau user benar-benar memilih foto HEIC.
+ */
+export async function convertHeic(
+  file: File,
+  load: () => Promise<HeicConverter> = () => import('heic2any').then((m) => m.default as HeicConverter),
+): Promise<File> {
+  const heic2any = await load()
+  const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 })
+  const blob = Array.isArray(out) ? out[0] : out
+  if (!blob || !blob.size) throw new Error('Konversi HEIC menghasilkan file kosong')
+  return new File([blob], file.name.replace(/\.hei[cf]$/i, '') + '.jpg', { type: 'image/jpeg' })
+}
+
 /** Pesan yang ramah kalau file bukan gambar yang bisa dibaca browser */
 export function photoFileProblem(file: File): string | null {
   const t = file.type.toLowerCase()
-  if (/hei[cf]/.test(t) || /\.hei[cf]$/i.test(file.name))
-    return 'Foto HEIC (format iPhone) belum didukung browser. Ubah dulu ke JPG, atau screenshot fotonya lalu upload screenshot itu.'
+  if (isHeic(file)) return HEIC_MESSAGE
   if (t && !t.startsWith('image/')) return 'File ini bukan gambar.'
   if (file.size > 25 * 1024 * 1024) return 'Fotonya terlalu besar (maks. 25 MB).'
   return null

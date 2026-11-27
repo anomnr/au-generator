@@ -466,7 +466,13 @@ Foto bisa dipasang dari mana saja:
 Setelah memilih foto, terbuka modal **Atur foto**: geser untuk memindah, scroll/cubit (di HP) atau
 slider untuk zoom, lalu **Pakai**. Hasilnya dipotong persegi (tampil bulat), dikecilkan ke maks.
 256×256 px, dan disimpan sebagai WebP (atau JPEG kalau browser tidak mendukung WebP) kualitas ±0,85,
-biasanya cuma 5–20 KB per foto. Foto HEIC dari iPhone belum didukung browser; ubah ke JPG dulu.
+biasanya cuma 5–20 KB per foto. Foto **HEIC/HEIF** dari iPhone otomatis dikonversi ke JPEG dulu
+(pustaka `heic2any` baru diunduh saat kamu memilih file HEIC); kalau konversinya gagal, muncul pesan
+untuk mengubahnya ke JPG.
+
+Setiap ganti atau hapus foto karakter (termasuk foto "Aku") memunculkan toast dengan tombol
+**Urungkan** yang mengembalikan foto sebelumnya. Foto lama tetap ada di IndexedDB dan baru
+dibersihkan saat editor dibuka lagi.
 
 **Foto grup**: klik ikon grup di header chat (di preview), atau avatar di sebelah **Nama grup** pada
 Mode Visual. Fotonya disimpan ke panel Gambar (mis. `foto-grup-kosan-lt-2.webp`) dan ditulis ke naskah:

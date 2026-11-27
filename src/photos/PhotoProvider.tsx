@@ -19,10 +19,10 @@ import {
 import { createPortal } from 'react-dom'
 import { ImagePlus, Trash2, Upload } from 'lucide-react'
 import type { Asset, Character } from '../state/types'
-import { findCharacter, isSelfName } from '../screens/context'
-import { newCharacter, newSelfCharacter } from '../state/characters'
+import { isSelfName } from '../screens/context'
+import { findSubjectCharacter, setSubjectAvatar, undoAvatarChange, type CharacterSubject } from './photoState'
 import { storageErrorMessage, storeAvatar } from '../state/imageStore'
-import { cropToDataUrl, extensionOf, imageFileFrom, photoFileProblem } from '../lib/photo'
+import { convertHeic, cropToDataUrl, extensionOf, HEIC_MESSAGE, imageFileFrom, isHeic, photoFileProblem } from '../lib/photo'
 import { cx } from '../lib/util'
 import { CropDialog } from './CropDialog'
 
@@ -37,7 +37,7 @@ export interface PhotoApi {
   /** Langsung buka pemilih file */
   choose: (subject: PhotoSubject) => void
   /** Pakai file (hasil seret / tempel) → modal crop */
-  takeFile: (subject: PhotoSubject, file: File) => void
+  takeFile: (subject: PhotoSubject, file: File) => void | Promise<void>
   /** Pasang foto dari URL (tanpa crop) */
   setUrl: (subject: PhotoSubject, url: string) => void
   remove: (subject: PhotoSubject) => void
@@ -51,7 +51,7 @@ export function usePhotoApi(): PhotoApi | null {
   return useContext(PhotoContext)
 }
 
-type Notify = (msg: string, type?: 'info' | 'error') => void
+type Notify = (msg: string, type?: 'info' | 'error', action?: { label: string; onClick: () => void }) => void
 
 interface Props {
   characters: Character[]
@@ -80,32 +80,46 @@ export function PhotoProvider({ characters, setCharacters, setAssets, notify, ch
   const charsRef = useRef(characters)
   charsRef.current = characters
 
-  const findFor = (s: Extract<PhotoSubject, { kind: 'character' }>, list: Character[]) =>
-    (s.id ? list.find((c) => c.id === s.id) : undefined) ?? (s.name.trim() ? findCharacter(list, s.name) : undefined)
-
+  /**
+   * Pasang/hapus foto karakter, lalu tampilkan toast dengan tombol "Urungkan".
+   * Foto lama tetap ada di IndexedDB (dibersihkan baru saat editor dibuka lagi),
+   * jadi bisa dikembalikan selama toast masih tampil.
+   */
   const setCharacterPhoto = useCallback(
-    (s: Extract<PhotoSubject, { kind: 'character' }>, ref: string | undefined) => {
-      setCharacters((prev) => {
-        const ex = findFor(s, prev)
-        if (ex) return prev.map((c) => (c.id === ex.id ? { ...c, avatar: ref } : c))
-        if (!ref) return prev
-        const base = isSelfName(s.name) ? newSelfCharacter() : newCharacter(s.name.trim())
-        return [...prev, { ...base, avatar: ref }]
+    (s: CharacterSubject, ref: string | undefined, message: string) => {
+      const change = setSubjectAvatar(charsRef.current, s, ref)
+      if (!change.id) return
+      charsRef.current = change.list
+      setCharacters(change.list)
+      notify(message, 'info', {
+        label: 'Urungkan',
+        onClick: () => setCharacters((cur) => undoAvatarChange(cur, change)),
       })
     },
-    [setCharacters],
+    [setCharacters, notify],
   )
 
   const current = useCallback((s: PhotoSubject) => {
     if (s.kind === 'group') return s.photo
-    return findFor(s, charsRef.current)?.avatar
+    return findSubjectCharacter(charsRef.current, s)?.avatar
   }, [])
 
   const takeFile = useCallback(
-    (subject: PhotoSubject, file: File) => {
+    async (subject: PhotoSubject, input: File) => {
+      let file = input
+      setMenu(null)
+      // HEIC/HEIF (iPhone): konversi ke JPEG dulu; heic2any baru dimuat saat dibutuhkan
+      if (isHeic(file)) {
+        notify('Mengonversi foto HEIC…')
+        try {
+          file = await convertHeic(file)
+        } catch (err) {
+          console.warn(err)
+          return notify(HEIC_MESSAGE, 'error')
+        }
+      }
       const problem = photoFileProblem(file)
       if (problem) return notify(problem, 'error')
-      setMenu(null)
       setCrop({ subject, src: URL.createObjectURL(file) })
     },
     [notify],
@@ -120,9 +134,11 @@ export function PhotoProvider({ characters, setCharacters, setAssets, notify, ch
   const remove = useCallback(
     (s: PhotoSubject) => {
       setMenu(null)
-      if (s.kind === 'group') s.apply(undefined)
-      else setCharacterPhoto(s, undefined)
-      notify(s.kind === 'group' ? 'Foto grup dihapus' : 'Foto dihapus')
+      if (s.kind === 'group') {
+        const prev = s.photo
+        s.apply(undefined)
+        notify('Foto grup dihapus', 'info', prev ? { label: 'Urungkan', onClick: () => s.apply(prev) } : undefined)
+      } else setCharacterPhoto(s, undefined, isSelfName(s.name) ? 'Foto kamu dihapus' : `Foto ${s.name} dihapus`)
     },
     [notify, setCharacterPhoto],
   )
@@ -131,7 +147,7 @@ export function PhotoProvider({ characters, setCharacters, setAssets, notify, ch
     (s: PhotoSubject, url: string) => {
       const u = url.trim() || undefined
       if (s.kind === 'group') s.apply(u)
-      else setCharacterPhoto(s, u)
+      else setCharacterPhoto(s, u, 'Foto diganti')
     },
     [setCharacterPhoto],
   )
@@ -162,8 +178,7 @@ export function PhotoProvider({ characters, setCharacters, setAssets, notify, ch
         notify('Foto grup dipasang')
       } else {
         const ref = await storeAvatar(dataUrl)
-        setCharacterPhoto(subject, ref)
-        notify(isSelfName(subject.name) ? 'Foto kamu dipasang' : `Foto ${subject.name} dipasang`)
+        setCharacterPhoto(subject, ref, isSelfName(subject.name) ? 'Foto kamu dipasang' : `Foto ${subject.name} dipasang`)
       }
       closeCrop()
     } catch (err) {
@@ -182,7 +197,7 @@ export function PhotoProvider({ characters, setCharacters, setAssets, notify, ch
       <input
         ref={fileRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif"
         className="hidden"
         aria-hidden
         tabIndex={-1}

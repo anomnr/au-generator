@@ -18,7 +18,7 @@ foto dan gambar di IndexedDB. UI-nya berbahasa Indonesia santai. Repo: `github.c
 | Perintah | Fungsi |
 | --- | --- |
 | `npm run dev` | Dev server Vite di port 5173. Pemilik repo biasanya sudah menjalankannya sendiri, **jangan dimatikan**. Kalau port terkunci, pakai server yang sudah jalan. |
-| `npm test` | Vitest (`vitest run`). Saat ini 138 test di 11 file. Test IndexedDB memakai `fake-indexeddb`. |
+| `npm test` | Vitest (`vitest run`). Saat ini 148 test di 13 file. Test IndexedDB memakai `fake-indexeddb`. |
 | `npx tsc --noEmit` | Type-check. |
 | `npm run build` | `tsc --noEmit && vite build` ke `dist/`. |
 
@@ -136,6 +136,9 @@ ParseResult { screens, warnings, droppedLines }
   - `PhotoProvider` juga merender menu "Ganti/Hapus foto" dan `CropDialog` (256×256, WebP/JPEG 0,85).
   - `PhotoWidgets`: `PhotoButton` (avatar yang bisa diklik di Mode Visual), `PhotoDropZone`
     (panel Karakter: klik, seret, atau Ctrl+V), dan `CharacterPhoto`.
+  - Ganti/hapus foto karakter memunculkan toast "Urungkan". Logikanya murni di `photoState.ts`
+    (`setSubjectAvatar`/`undoAvatarChange`). Foto lama aman karena GC hanya jalan di `ensureImageStore`.
+  - HEIC/HEIF: `isHeic` dan `convertHeic` di `lib/photo.ts`; heic2any di-import dinamis (chunk terpisah).
   - Subjek foto: `{kind:'character', name, id?}` atau `{kind:'group', title, photo, apply}`. Foto grup
     disimpan sebagai aset `foto-grup-<slug>.<ext>` dan opsi `foto:` di header chat.
 - **Klik avatar di preview**: `PhotoActionsContext` di `screens/context.tsx` hanya dipasang di Editor
