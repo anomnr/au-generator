@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Flashlight, LockKeyhole } from 'lucide-react'
 import type { NotifItem, NotifScreenData } from '../parser'
-import { HomeIndicator, SCREEN_H, SCREEN_W, StatusBar } from './common'
-import { useImage, useIsDark } from './context'
+import { Avatar, HomeIndicator, SCREEN_H, SCREEN_W, StatusBar } from './common'
+import { useCharacter, useImage, useIsDark } from './context'
 import { ScreenPage } from './ScreenPage'
 import { AppIcon } from './appIcons'
 import { todayLabel } from '../lib/util'
@@ -62,13 +62,31 @@ export function GlassCard({
   )
 }
 
+/**
+ * Ikon notifikasi. Kalau judulnya karakter yang punya foto, tampil seperti notifikasi
+ * pesan di iPhone: foto pengirim dengan ikon aplikasi kecil di pojok.
+ */
+function NotifIcon({ n }: { n: NotifItem }) {
+  const ch = useCharacter(n.title)
+  const photo = useImage(ch.registered ? ch.avatar : undefined)
+  if (!photo.src) return <AppIcon app={n.app} size={38} radius={9} />
+  return (
+    <div className="relative shrink-0" style={{ width: 38, height: 38 }}>
+      <Avatar name={n.title} size={38} />
+      <div className="absolute overflow-hidden rounded-[5px] ring-2 ring-white/80" style={{ right: -3, bottom: -3 }}>
+        <AppIcon app={n.app} size={17} radius={5} />
+      </div>
+    </div>
+  )
+}
+
 function NotifCard({ n, i, wallpaper }: { n: NotifItem; i: number; wallpaper?: string }) {
   const dark = useIsDark()
   const time = n.time ?? (i === 0 ? 'sekarang' : `${i * 3} mnt lalu`)
   return (
     <GlassCard wallpaper={wallpaper} originX={LIST_X} originY={LIST_TOP} className="mb-2 rounded-[22px]">
       <div className="flex gap-3 px-3.5 py-3" style={{ color: dark ? '#fff' : '#000' }}>
-        <AppIcon app={n.app} size={38} radius={9} />
+        <NotifIcon n={n} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
             <span className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-[20px]">{n.title}</span>

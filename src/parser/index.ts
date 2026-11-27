@@ -93,6 +93,8 @@ interface Block {
 interface Ctx {
   clock: string
   warn: (line: number, message: string) => void
+  /** Peringatan untuk baris yang DIBUANG (tidak masuk data layar) */
+  drop: (line: number, message: string) => void
 }
 
 /** Ambil nilai map tanpa ikut properti prototype (mis. 'constructor') */
@@ -115,7 +117,7 @@ function takeCommonOption(part: string): { theme?: ThemeName; clock?: string } |
 }
 
 /** Memecah teks naskah menjadi blok-blok per layar. */
-function splitBlocks(src: string, warnings: ParseWarning[]): Block[] {
+function splitBlocks(src: string, warnings: ParseWarning[], dropped: number[]): Block[] {
   const lines = src.replace(/\r\n?/g, '\n').split('\n')
   const blocks: Block[] = []
   let current: Block | null = null
@@ -137,11 +139,13 @@ function splitBlocks(src: string, warnings: ParseWarning[]): Block[] {
       }
       if (!INLINE_TOKENS.has(tag)) {
         warnings.push({ line: lineNo, message: `Jenis layar "[${m[1]}]" tidak dikenal, baris diabaikan` })
+        dropped.push(lineNo)
         return
       }
     }
 
     if (!current) {
+      dropped.push(lineNo)
       if (!warnedOutside) {
         warnings.push({
           line: lineNo,
@@ -182,6 +186,9 @@ export function splitMessageLine(text: string): RawMessage | null {
   return { outgoing, from, body: rest.slice(idx + 1).trim() }
 }
 
+/** "\\n" di teks pesan = baris baru di dalam satu gelembung */
+const unescapeNewlines = (t: string) => t.replace(/\\n/g, '\n')
+
 function parseContent(body: string): MessageContent {
   const m = INLINE_RE.exec(body)
   if (m) {
@@ -192,7 +199,7 @@ function parseContent(body: string): MessageContent {
       case 'img':
       case 'gambar':
       case 'foto':
-        return { type: 'image', src: arg, caption: rest || undefined }
+        return { type: 'image', src: arg, caption: rest ? unescapeNewlines(rest) : undefined }
       case 'vn':
       case 'voice':
         return { type: 'voice', duration: arg || '0:05' }
@@ -202,13 +209,13 @@ function parseContent(body: string): MessageContent {
       case 'reply':
       case 'balas': {
         const [replyTo, ...quote] = splitParts(arg)
-        return { type: 'reply', replyTo: replyTo ?? '', quote: quote.join(' | '), text: rest }
+        return { type: 'reply', replyTo: replyTo ?? '', quote: quote.join(' | '), text: unescapeNewlines(rest) }
       }
       case 'story-reply':
-        return { type: 'story-reply', src: arg, text: rest }
+        return { type: 'story-reply', src: arg, text: unescapeNewlines(rest) }
     }
   }
-  return { type: 'text', text: body }
+  return { type: 'text', text: unescapeNewlines(body) }
 }
 
 interface MessageParseOptions {
@@ -233,7 +240,7 @@ function parseMessages(
     if (text.startsWith('!')) {
       const t = text.slice(1).trim()
       if (t) items.push({ type: 'system', line, text: t })
-      else ctx.warn(line, 'Pesan sistem ("! teks") kosong')
+      else ctx.drop(line, 'Pesan sistem ("! teks") kosong')
       continue
     }
     if (text.startsWith('~')) {
@@ -243,7 +250,7 @@ function parseMessages(
 
     const raw = splitMessageLine(text)
     if (!raw) {
-      ctx.warn(line, `Format pesan ${opts.kindLabel} harus "Nama: pesan" atau "> Nama: pesan"`)
+      ctx.drop(line, `Format pesan ${opts.kindLabel} harus "Nama: pesan" atau "> Nama: pesan"`)
       continue
     }
 
@@ -260,19 +267,19 @@ function parseMessages(
     const tokenName = token?.[1].toLowerCase()
     if (tokenName === 'react') {
       const emoji = (token?.[2] ?? '').trim()
-      if (!emoji) ctx.warn(line, 'Reaksi kosong, contoh: [react: ❤️]')
-      else if (!lastMessage) ctx.warn(line, 'Reaksi butuh pesan sebelumnya')
+      if (!emoji) ctx.drop(line, 'Reaksi kosong, contoh: [react: ❤️]')
+      else if (!lastMessage) ctx.drop(line, 'Reaksi butuh pesan sebelumnya')
       else lastMessage.reactions.push({ emoji, from: raw.from })
       continue
     }
     if (tokenName === 'seen' || tokenName === 'dilihat') {
       if (opts.allowSeen) items.push({ type: 'seen', line, from: raw.from })
-      else ctx.warn(line, '[seen] hanya didukung di layar DM')
+      else ctx.drop(line, '[seen] hanya didukung di layar DM')
       continue
     }
 
     if (!msgBody) {
-      ctx.warn(line, 'Pesan kosong')
+      ctx.drop(line, 'Pesan kosong')
       continue
     }
 
@@ -319,6 +326,7 @@ const buildChat: Builder = (b, ctx, id) => {
   let mode: 'grup' | 'personal' | undefined
   let startTime: string | undefined
   let status: ChatStatus | undefined
+  let photo: string | undefined
   let theme: ThemeName | undefined
   let clock: string | undefined
 
@@ -326,9 +334,13 @@ const buildChat: Builder = (b, ctx, id) => {
     if (!p) continue
     const lower = p.toLowerCase()
     const common = takeCommonOption(p)
+    const photoOpt = /^(?:foto|photo)s*:s*(.*)$/i.exec(p)
     if (common) {
       theme = common.theme ?? theme
       clock = common.clock ?? clock
+    } else if (photoOpt) {
+      if (photoOpt[1].trim()) photo = photoOpt[1].trim()
+      else ctx.warn(b.line, 'Foto kosong, contoh: foto: kosan.jpg')
     } else if (lower === 'grup' || lower === 'group') mode = 'grup'
     else if (lower === 'personal' || lower === 'pribadi') mode = 'personal'
     else if (isTime(p)) startTime = normalizeTime(p)!
@@ -362,6 +374,7 @@ const buildChat: Builder = (b, ctx, id) => {
     mode,
     startTime: start,
     status,
+    photo,
     typing,
     items: items as ChatItem[],
   }
@@ -458,7 +471,7 @@ function parsePostBody(
     }
     if (m && name === 'quote') {
       const [author, ...rest] = splitParts(m[2] ?? '')
-      if (!author) ctx.warn(line, 'Quote butuh nama, contoh: [quote: Nama | isi tweet]')
+      if (!author) ctx.drop(line, 'Quote butuh nama, contoh: [quote: Nama | isi tweet]')
       else quote = { author, text: rest.join(' | ') }
       continue
     }
@@ -515,7 +528,7 @@ const buildTweet: Builder = (b, ctx, id) => {
     const m = INLINE_RE.exec(text)
     const last = replies[replies.length - 1]
     if (m && ['img', 'gambar', 'foto'].includes(m[1].toLowerCase())) {
-      if (!last) ctx.warn(line, 'Gambar balasan harus setelah baris "Nama: balasan"')
+      if (!last) ctx.drop(line, 'Gambar balasan harus setelah baris "Nama: balasan"')
       else last.images.push(...(m[2] ?? '').split(',').map((s) => s.trim()).filter(Boolean))
       continue
     }
@@ -527,7 +540,7 @@ const buildTweet: Builder = (b, ctx, id) => {
     const raw = splitMessageLine(text)
     if (!raw) {
       if (last) last.text = last.text ? `${last.text}\n${text}` : text
-      else ctx.warn(line, 'Format balasan harus "Nama: isi balasan"')
+      else ctx.drop(line, 'Format balasan harus "Nama: isi balasan"')
       continue
     }
     let body = raw.body
@@ -589,7 +602,7 @@ const buildNotif: Builder = (b, ctx, id) => {
   for (const { text, line } of b.body) {
     const p = splitParts(text)
     if (p.length < 2 || !p[0]) {
-      ctx.warn(line, 'Format notifikasi harus "Aplikasi | Judul | Isi"')
+      ctx.drop(line, 'Format notifikasi harus "Aplikasi | Judul | Isi"')
       continue
     }
     if (p.length === 2) items.push({ line, app: p[0], title: p[0], body: p[1] })
@@ -642,7 +655,10 @@ const buildCall: Builder = (b, ctx, id) => {
     else if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(p)) duration = p
     else ctx.warn(b.line, `Opsi telepon "${p}" tidak dikenal (pakai: masuk, keluar, berlangsung, videocall, tak terjawab)`)
   }
-  if (b.body.length) ctx.warn(b.body[0].line, 'Layar telepon tidak punya isi; baris ini diabaikan')
+  if (b.body.length) {
+    ctx.drop(b.body[0].line, 'Layar telepon tidak punya isi; baris ini diabaikan')
+    for (const l of b.body.slice(1)) ctx.drop(l.line, '')
+  }
   const finalClock = clock ?? ctx.clock
   ctx.clock = finalClock
   return {
@@ -684,7 +700,7 @@ const buildCallLog: Builder = (b, ctx, id) => {
   for (const { text, line } of b.body) {
     const [nameRaw, ...rest] = splitParts(text)
     if (!nameRaw || !rest.length) {
-      ctx.warn(line, 'Format riwayat harus "Nama | masuk/keluar/tak terjawab | jam"')
+      ctx.drop(line, 'Format riwayat harus "Nama | masuk/keluar/tak terjawab | jam"')
       continue
     }
     let name = nameRaw
@@ -832,11 +848,17 @@ const BUILDERS: Record<ScreenKind, Builder> = {
  */
 export function parseScript(src: string, options: { defaultClock?: string } = {}): ParseResult {
   const warnings: ParseWarning[] = []
+  const droppedLines: number[] = []
   const ctx: Ctx = {
     clock: normalizeTime(options.defaultClock ?? '') ?? DEFAULT_CLOCK,
     warn: (line, message) => warnings.push({ line, message }),
+    drop: (line, message) => {
+      droppedLines.push(line)
+      // baris lanjutan tanpa pesan (mis. isi layar telepon) cukup dicatat
+      if (message) warnings.push({ line, message })
+    },
   }
-  const blocks = splitBlocks(src, warnings)
+  const blocks = splitBlocks(src, warnings, droppedLines)
   const screens: Screen[] = []
   blocks.forEach((block, i) => {
     try {
@@ -847,7 +869,7 @@ export function parseScript(src: string, options: { defaultClock?: string } = {}
     }
   })
   warnings.sort((a, b) => a.line - b.line)
-  return { screens, warnings }
+  return { screens, warnings, droppedLines: [...new Set(droppedLines)].sort((a, b) => a - b) }
 }
 
 /** Semua nama orang yang muncul di naskah (untuk karakter otomatis). */

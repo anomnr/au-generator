@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react'
-import { ImageIcon, Wifi } from 'lucide-react'
-import { useCharacter, useImage } from './context'
+import type { CSSProperties, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import { Camera, ImageIcon, Wifi } from 'lucide-react'
+import { useCharacter, useImage, usePhotoActions, type PhotoTarget } from './context'
 import { cx, hashString, initials } from '../lib/util'
 
 export const SCREEN_W = 390
@@ -78,6 +78,45 @@ export function HomeIndicator({ tone = 'dark', className }: { tone?: 'dark' | 'l
 // Avatar
 // ---------------------------------------------------------------------------
 
+/**
+ * Props agar sebuah gambar/avatar di preview bisa diklik untuk mengganti foto.
+ * Di luar editor (homepage, thumbnail) konteksnya null → tidak ada efek apa pun.
+ */
+export function usePhotoTrigger(target: PhotoTarget, label: string): HTMLAttributes<HTMLElement> | null {
+  const open = usePhotoActions()
+  if (!open) return null
+  const fire = (e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => {
+    e.stopPropagation()
+    e.preventDefault()
+    open(target, e.currentTarget)
+  }
+  return {
+    role: 'button',
+    tabIndex: 0,
+    title: label,
+    'aria-label': label,
+    onClick: fire,
+    onKeyDown: (e) => {
+      if (e.key === 'Enter' || e.key === ' ') fire(e)
+    },
+  }
+}
+
+/** Ikon kamera kecil di pojok avatar tanpa foto (muncul saat hover, tidak ikut ekspor) */
+export function CameraHint({ size }: { size: number }) {
+  const d = Math.max(14, Math.min(26, Math.round(size * 0.42)))
+  return (
+    <span
+      data-export-ignore
+      aria-hidden
+      className="pointer-events-none absolute flex items-center justify-center rounded-full bg-zinc-900 text-white opacity-0 shadow ring-2 ring-white transition-opacity group-hover/photo:opacity-100 group-focus-visible/photo:opacity-100"
+      style={{ width: d, height: d, right: -2, bottom: -2 }}
+    >
+      <Camera size={Math.round(d * 0.6)} strokeWidth={2.4} />
+    </span>
+  )
+}
+
 export function Avatar({
   name,
   size = 40,
@@ -91,24 +130,41 @@ export function Avatar({
 }) {
   const ch = useCharacter(name)
   const img = useImage(ch.avatar)
+  const trigger = usePhotoTrigger({ type: 'character', name }, img.src ? `Ganti foto ${ch.name}` : `Pasang foto ${ch.name}`)
   const style: CSSProperties = {
     width: size,
     height: size,
     boxShadow: ring ? `0 0 0 2px ${ring}` : undefined,
+    cursor: trigger ? 'pointer' : undefined,
   }
   if (img.src) {
-    return <img src={img.src} alt="" className={cx('shrink-0 rounded-full object-cover', className)} style={style} />
+    return (
+      <img
+        src={img.src}
+        alt=""
+        draggable={false}
+        className={cx('shrink-0 rounded-full object-cover', className)}
+        style={style}
+        {...trigger}
+      />
+    )
   }
   return (
     <div
-      className={cx('flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white', className)}
+      className={cx(
+        'flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white',
+        trigger && 'group/photo relative outline-none',
+        className,
+      )}
       style={{
         ...style,
         background: `linear-gradient(135deg, ${ch.color}, ${shade(ch.color, -28)})`,
         fontSize: Math.round(size * 0.38),
       }}
+      {...trigger}
     >
       {initials(ch.name)}
+      {trigger && <CameraHint size={size} />}
     </div>
   )
 }

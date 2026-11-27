@@ -4,8 +4,12 @@ import { saveAs } from 'file-saver'
 import { KIND_SLUG, type ScreenKind } from '../parser'
 import { hasFailedUrls, waitForPendingImages } from '../lib/images'
 import { pad2 } from '../lib/util'
+import { whenStoredReady } from '../lib/imageCache'
 
 const TRANSPARENT_PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
+/** Elemen bantu di preview (mis. ikon kamera saat hover) yang tidak boleh ikut ke PNG */
+const exportFilter = (node: Node) => !(node instanceof HTMLElement && node.dataset.exportIgnore !== undefined)
 
 const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent)
 
@@ -23,6 +27,7 @@ export function fileNameFor(node: HTMLElement, all = collectExportNodes()): stri
 
 /** Tunggu gambar (URL & <img>) dan font selesai dimuat agar hasil tidak kosong */
 async function waitForAssets(nodes: HTMLElement[]) {
+  await whenStoredReady()
   await waitForPendingImages()
   await document.fonts?.ready
   const imgs = nodes.flatMap((n) => Array.from(n.querySelectorAll('img')))
@@ -53,6 +58,7 @@ async function renderNode(node: HTMLElement, scale: number, fontEmbedCSS: string
     height: node.offsetHeight,
     fontEmbedCSS,
     imagePlaceholder: TRANSPARENT_PX,
+    filter: exportFilter,
     cacheBust: false,
     skipAutoScale: true,
   }
@@ -81,6 +87,7 @@ async function prepareExport(nodes: HTMLElement[]): Promise<string> {
     height: nodes[0].offsetHeight,
     fontEmbedCSS: css,
     imagePlaceholder: TRANSPARENT_PX,
+    filter: exportFilter,
     skipAutoScale: true,
   }).catch(() => null)
   return css

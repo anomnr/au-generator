@@ -71,6 +71,8 @@ export interface ChatScreenData extends BaseScreen {
   mode: 'grup' | 'personal'
   startTime: string
   status?: ChatStatus
+  /** Foto grup/kontak di header: nama gambar di panel Gambar atau URL (`foto: kosan.jpg`) */
+  photo?: string
   /** Teks indikator mengetik di header (`~ teks`) */
   typing?: string
   items: ChatItem[]
@@ -216,4 +218,6 @@ export type ScreenKind = Screen['kind']
 export interface ParseResult {
   screens: Screen[]
   warnings: ParseWarning[]
+  /** Nomor baris yang diabaikan parser (format salah, tag tak dikenal, dll.) */
+  droppedLines: number[]
 }

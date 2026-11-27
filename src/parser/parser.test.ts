@@ -328,3 +328,39 @@ describe('karakter otomatis', () => {
     expect(collectNames(screens)).toEqual(['Raka', 'Bima'])
   })
 })
+
+describe('baris yang dibuang & pesan multi-baris', () => {
+  it('droppedLines berisi baris yang diabaikan parser', () => {
+    const r = parseScript('halo\n[chat: A]\nA: ok\nformat salah\n[ngawur]\n! \n// komentar\n[telepon: B]\nisi1\nisi2')
+    expect(r.droppedLines).toEqual([1, 4, 5, 6, 9, 10])
+    // peringatan tetap sama seperti sebelumnya (isi2 tidak memunculkan peringatan baru)
+    expect(r.warnings.map((w) => w.line)).toEqual([1, 4, 5, 6, 9])
+  })
+
+  it('"\\n" di teks pesan menjadi baris baru dalam satu gelembung', () => {
+    const s = parseScript('[chat: A]\nA: satu\\ndua\nA: [img: x.jpg] cap\\ntion').screens[0] as ChatScreenData
+    expect((s.items[0] as MessageItem).content).toEqual({ type: 'text', text: 'satu\ndua' })
+    expect((s.items[1] as MessageItem).content).toEqual({ type: 'image', src: 'x.jpg', caption: 'cap\ntion' })
+  })
+})
+
+describe('foto grup di header chat', () => {
+  it('opsi "foto:" dibaca sebagai foto, bukan status', () => {
+    const r = parseScript('[chat: Kosan Lt. 2 | grup | 18:30 | foto: kosan.jpg]\nRaka: halo\nSena: hai')
+    const s = r.screens[0] as ChatScreenData
+    expect(r.warnings).toEqual([])
+    expect(s.photo).toBe('kosan.jpg')
+    expect(s.status).toBeUndefined()
+    expect(s.mode).toBe('grup')
+    expect(s.startTime).toBe('18:30')
+  })
+
+  it('urutan bebas, URL boleh, dan "foto:" kosong diberi peringatan', () => {
+    const a = parseScript('[chat: Raka | Foto: https://contoh.com/raka.jpg | online]\nRaka: p').screens[0] as ChatScreenData
+    expect(a.photo).toBe('https://contoh.com/raka.jpg')
+    expect(a.status).toEqual({ type: 'online' })
+    const b = parseScript('[chat: Kosan | grup | foto: ]\nRaka: p')
+    expect((b.screens[0] as ChatScreenData).photo).toBeUndefined()
+    expect(b.warnings).toHaveLength(1)
+  })
+})

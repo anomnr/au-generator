@@ -6,11 +6,13 @@ export interface Character {
   name: string
   /** Username tanpa @ */
   username: string
-  /** data URL (hasil upload) atau URL gambar */
+  /** "idb:<id>" (foto tersimpan di IndexedDB), URL gambar, atau data URL (format lama) */
   avatar?: string
   /** Warna nama di chat grup */
   color: string
   verified: boolean
+  /** true = "Aku", pemilik HP (dipakai untuk nama Aku/Saya/Anda di naskah) */
+  self?: boolean
 }
 
 export type WatermarkPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'

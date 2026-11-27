@@ -19,7 +19,7 @@ import { cx } from '../lib/util'
 
 const NAV_H = 53
 const COMPOSER_H = 58
-const AVAILABLE = SCREEN_H - STATUS_H - NAV_H - COMPOSER_H - HOME_H - 10
+const AVAILABLE = SCREEN_H - STATUS_H - NAV_H - COMPOSER_H - HOME_H
 
 export const xPalette = (dark: boolean) => ({
   bg: dark ? '#000000' : '#ffffff',

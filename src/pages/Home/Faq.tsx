@@ -8,18 +8,43 @@ const FAQ: { q: string; a: ReactNode }[] = [
     a: 'Ya, gratis. Nggak perlu daftar atau login juga.',
   },
   {
+    q: 'Cara ganti foto profil karakter?',
+    a: (
+      <>
+        Klik avatarnya, di mana saja: di layar preview, di chip pengirim waktu ngetik chat, atau di panel{' '}
+        <b>Karakter</b>. Pilih <b>Ganti foto</b>, atur posisi & zoom-nya, lalu <b>Pakai</b>. Di panel Karakter kamu
+        juga bisa seret foto ke kotaknya atau tempel dari clipboard (Ctrl+V). Foto grup diganti dengan klik ikon grup di
+        header chat.
+      </>
+    ),
+  },
+  {
     q: 'Datanya disimpan di mana?',
     a: (
       <>
-        Cuma di browser kamu sendiri (localStorage). Naskah, karakter, dan gambar nggak dikirim ke server mana pun.
-        Konsekuensinya: kalau data browser dihapus, naskahnya ikut hilang. Jadi simpan cadangan, misalnya salin naskahnya
-        ke catatan atau file .txt.
+        Cuma di browser kamu sendiri: naskah & pengaturan di localStorage, foto & gambar di IndexedDB. Nggak ada yang
+        dikirim ke server mana pun. Foto otomatis dikecilkan, jadi muat banyak. Konsekuensinya: kalau data browser
+        dihapus, semuanya ikut hilang.
+      </>
+    ),
+  },
+  {
+    q: 'Gimana cara backup atau pindah ke HP/laptop lain?',
+    a: (
+      <>
+        Buka panel <b>Karakter</b>, scroll ke bawah, klik <b>Ekspor proyek</b>. Kamu dapat satu file .zip berisi naskah,
+        karakter, dan semua foto/gambar. Di perangkat lain, buka editor lalu <b>Impor proyek</b> dan pilih file itu.
+        Biasakan ekspor berkala, apalagi sebelum bersih-bersih browser.
       </>
     ),
   },
   {
     q: 'Bisa dipakai di HP?',
-    a: 'Bisa. Di HP ada tab Naskah dan Preview, jadi tinggal pindah-pindah. Download zip-nya juga jalan.',
+    a: 'Bisa. Di HP ada tab Visual, Naskah, dan Preview, jadi tinggal pindah-pindah. Kotak ketik pesan tetap menempel di bawah walau keyboard terbuka, dan download zip-nya juga jalan.',
+  },
+  {
+    q: 'Harus hafal format naskah?',
+    a: 'Nggak. Mode Visual bisa dipakai tanpa nulis satu tag pun: tambah layar, pilih karakter, lalu ketik pesan seperti di aplikasi chat. Semua yang kamu buat di sana otomatis jadi naskah, dan sebaliknya. Undo/redo (Ctrl+Z / Ctrl+Shift+Z) berlaku di kedua mode.',
   },
   {
     q: 'Kenapa logonya bukan logo aplikasi asli?',

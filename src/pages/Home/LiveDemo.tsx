@@ -6,16 +6,8 @@ import { ScreenRenderer } from '../../screens/ScreenRenderer'
 import { SCREEN_H, SCREEN_W } from '../../screens/common'
 import { cx } from '../../lib/util'
 import { usePrefersReducedMotion } from './ui'
-
-export const DEMO_SCRIPT = `[chat: Grup Nugas 📚 | grup | 21:04]
-Nadia: guys ppt kelompok udah sampe mana
-Bagas: ppt?? emang ada tugas?
-> Aku: deadline besok jam 7 pagi loh
-Nadia: [react: 😭]
-Rendra: tenang, gw udah bikin 2 slide
-Bagas: [vn: 0:07]
-Nadia: 2 slide dari 20 ren 🙃
-~ Bagas sedang mengetik...`
+import { DEMO_SCRIPT } from './demoScript'
+import { DEMO_ASSETS, DEMO_CHARACTERS } from './demoCharacters'
 
 const CHARS = Array.from(DEMO_SCRIPT)
 const START = Array.from(DEMO_SCRIPT.split('\n')[0]).length + 1
@@ -166,7 +158,9 @@ export function Phone({
         className="pointer-events-none absolute left-0 top-0 select-none"
         style={{ width: SCREEN_W, height: SCREEN_H, transform: `scale(${scale})`, transformOrigin: '0 0' }}
       >
-        <ThumbnailEnv theme={theme}>{children}</ThumbnailEnv>
+        <ThumbnailEnv theme={theme} characters={DEMO_CHARACTERS} assets={DEMO_ASSETS}>
+          {children}
+        </ThumbnailEnv>
       </div>
     </div>
   )

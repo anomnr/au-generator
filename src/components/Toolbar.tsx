@@ -206,6 +206,7 @@ export function Toolbar(p: ToolbarProps) {
         </button>
         <button
           type="button"
+          data-onboarding="download"
           onClick={p.onDownloadAll}
           disabled={!!p.busy || !p.screenCount}
           className={cx(btn, 'bg-violet-600 text-white hover:bg-violet-500')}

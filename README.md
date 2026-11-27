@@ -5,8 +5,8 @@ Tulis naskah dalam format teks sederhana, lalu aplikasi merender setiap bagian m
 "screenshot" HP — chat, tweet, DM Instagram, notifikasi lock screen, telepon, story,
 catatan, pencarian, dan kartu narasi — yang bisa diunduh sekaligus sebagai PNG dalam satu file `.zip`.
 
-Semua berjalan di browser, tanpa backend. Naskah, karakter, gambar, dan pengaturan
-tersimpan otomatis di `localStorage` browser kamu.
+Semua berjalan di browser, tanpa backend. Naskah, karakter, dan pengaturan tersimpan otomatis di
+`localStorage`; foto profil dan gambar di IndexedDB. Tidak ada yang dikirim ke server.
 
 > Tampilan terinspirasi aplikasi aslinya, tetapi semua ikon dan logo dibuat generik
 > (lucide-react). Gunakan untuk karya fiksi, dan sebaiknya tetap beri penanda fiksi
@@ -21,6 +21,7 @@ tersimpan otomatis di `localStorage` browser kamu.
 - [Template siap pakai](#template-siap-pakai)
   - [Menambah template baru](#menambah-template-baru)
 - [Cara pakai singkat](#cara-pakai-singkat)
+- [Mode Visual](#mode-visual)
 - [Format naskah](#format-naskah)
   - [Aturan umum](#aturan-umum)
   - [1. Chat](#1-chat)
@@ -30,6 +31,8 @@ tersimpan otomatis di `localStorage` browser kamu.
   - [5. Telepon & riwayat telepon](#5-telepon--riwayat-telepon)
   - [6. Ekstra: story, catatan, narasi, pencarian](#6-ekstra-story-catatan-narasi-pencarian)
 - [Karakter & gambar](#karakter--gambar)
+  - [Foto profil](#foto-profil)
+  - [Penyimpanan & cadangan proyek](#penyimpanan--cadangan-proyek)
 - [Ekspor](#ekspor)
 - [Deploy gratis](#deploy-gratis)
 - [Struktur kode](#struktur-kode)
@@ -132,18 +135,56 @@ atau **Batal**. Kalau isi editor masih kosong atau sama persis dengan salah satu
 
 1. Di homepage, klik **Mulai Bikin** (atau pilih salah satu template).
    Di editor, tombol **Contoh Naskah** memuat contoh yang memakai semua jenis layar.
-2. Edit naskah di panel kiri. Preview di kanan langsung berubah.
-   Di HP, pindah antara tab **Naskah** dan **Preview**.
-3. Buka **Karakter** untuk mengatur foto profil, username, warna nama, dan centang verified.
+2. Edit di panel kiri, lewat tab **Visual** (form + composer chat, tanpa perlu hafal format) atau
+   **Naskah** (teks langsung). Keduanya selalu sinkron, dan preview di kanan langsung berubah.
+   Di HP ada tab **Visual**, **Naskah**, dan **Preview**.
+3. Pasang foto profil: **klik avatar di mana saja** (di preview, chip pengirim, atau form), lalu
+   pilih **Ganti foto**. Panel **Karakter** juga mengatur username, warna nama, dan centang verified.
 4. Buka **Gambar** untuk meng-upload foto yang dipanggil di naskah (`[img: nama.jpg]`).
 5. Klik **Download Semua (.zip)**, atau tombol **PNG** di atas tiap layar.
 
 Toolbar juga berisi pilihan tema **terang/gelap**, **ukuran ekspor** (1x / 2x / 3x),
 **Frame** HP, dan pengaturan **Watermark** (teks, posisi, on/off).
 
-Mengeklik sebuah layar di preview akan melompat ke barisnya di naskah, dan memindahkan
-kursor di naskah akan menyorot layarnya di preview. Tombol **Download layar ini**
-mengunduh layar yang sedang disorot.
+Mengeklik sebuah layar di preview akan membuka kartunya di Mode Visual (atau melompat ke barisnya
+di Mode Naskah), dan memilih layar di editor akan menyorot layarnya di preview. Tombol
+**Download layar ini** mengunduh layar yang sedang disorot.
+
+**Undo / Redo**: `Ctrl+Z` dan `Ctrl+Shift+Z` (atau `Ctrl+Y`), juga tombol ↶ ↷ di atas panel kiri.
+Riwayatnya satu untuk kedua mode, jadi perubahan di Mode Visual bisa diurungkan dari Mode Naskah dan sebaliknya.
+
+## Mode Visual
+
+Mode Visual adalah cara lain untuk mengedit **naskah yang sama**. Teks naskah tetap satu-satunya
+sumber data: setiap perubahan di Mode Visual langsung menulis ulang teksnya, dan setiap perubahan
+di Mode Naskah langsung terlihat di Mode Visual. Mode terakhir yang dipakai diingat; pengunjung
+baru mulai dari Mode Visual, lengkap dengan panduan singkat 4 langkah (bisa dilewati, muncul sekali).
+
+- **Daftar layar**: semua layar tampil sebagai kartu (jenis, judul, ringkasan isi). Urutkan dengan
+  seret ⠿ atau tombol ↑ ↓, lalu **Duplikat** atau **Hapus**. Hapus bisa diurungkan lewat tombol
+  "Urungkan" di notifikasi. **+ Tambah Layar** menyisipkan layar baru setelah layar yang dipilih.
+- **Chat & DM IG**: form header (nama, grup/personal, jam mulai, status) dan **composer** seperti
+  aplikasi chat:
+  - pilih pengirim lewat chip karakter ("Aku" = pesan keluar di kanan);
+  - `Enter` kirim, `Shift+Enter` baris baru, `Tab` ganti pengirim, `Esc` keluar dari kotak ketik;
+  - tombol **+** untuk gambar, voice note, pesan dihapus, balasan (kutipan terisi otomatis), reaksi,
+    pesan sistem, dan indikator mengetik; di DM juga label "Dilihat" dan balasan story;
+  - klik gelembung untuk mengedit teks, pengirim, jenis, jam, dan reaksi, atau menghapusnya; seret untuk
+    mengubah urutan;
+  - jam pesan otomatis seperti di naskah. Isi jam manual hanya kalau perlu (ikon 🕒 menandai jam manual).
+- **Tweet & Thread**: penulis, isi (penghitung 280 karakter, hanya peringatan), waktu, gambar 1–4,
+  quote tweet, statistik (tombol **Acak** untuk angka realistis), dan balasan dengan composer yang sama.
+- **Lock Screen, Telepon, Riwayat Panggilan, Story, Catatan, Narasi, Pencarian**: form sesuai isinya.
+- Pilihan karakter diambil dari panel **Karakter** dan nama di naskah, plus **+ Karakter baru**.
+- Klik avatar (chip pengirim, form, atau di preview) untuk **ganti/hapus foto**; lihat [Foto profil](#foto-profil).
+- Kalau ada baris naskah yang bermasalah, Mode Visual menampilkan banner "Ada X baris yang perlu dicek"
+  dengan tombol untuk lompat ke barisnya di Mode Naskah.
+
+**Apa yang dijaga saat Mode Visual mengedit naskah?** Hanya blok layar yang diedit yang ditulis ulang.
+Komentar `//`, baris kosong, dan baris yang tidak dikenali parser tetap ada, termasuk yang berada di
+dalam layar yang diedit (disisipkan kembali di posisi relatif yang sama). Komentar yang menempel tepat
+di atas sebuah tag ikut berpindah/terhapus bersama layarnya. Semua ini dijamin oleh test di
+`src/visual/scriptOps.test.ts`.
 
 ---
 
@@ -204,6 +245,7 @@ Renjun: [react: 😂]
 | `18:30` | jam awal chat |
 | `online` | status "online" (chat personal) |
 | `lastseen 17:00` | status "terakhir dilihat hari ini pukul 17.00" |
+| `foto: kosan.jpg` | foto grup/kontak di header: nama gambar di panel **Gambar** atau URL |
 | teks lain | ditampilkan apa adanya sebagai status |
 
 **Isi:**
@@ -220,10 +262,17 @@ Renjun: [react: 😂]
 | `Nama: [react: 😂]` | reaksi emoji di bawah pesan **sebelumnya** |
 | `! teks` | pesan sistem di tengah ("Hari ini", "X keluar dari grup") |
 | `~ teks` | indikator mengetik di header |
+| `Nama: baris satu\nbaris dua` | `\n` = baris baru di dalam satu gelembung (chat & DM) |
 
 Pesan berurutan dari orang yang sama otomatis digabung (nama dan ekor gelembung hanya di pesan pertama).
 Chat yang panjang **otomatis dipecah** menjadi beberapa layar dengan header yang sama
 (`01_chat.png`, `02_chat.png`, ...). Jam status bar tiap halaman = jam pesan terakhir di halaman itu.
+
+Pemecahannya memakai ukuran asli dari layar yang sudah dirender: tinggi area pesan, tinggi tiap
+gelembung (termasuk gambar, VN, balasan, reaksi), dan tinggi gelembung saat menjadi pembuka halaman
+(nama pengirim muncul lagi). Sebuah halaman baru dimulai **hanya kalau pesan berikutnya benar-benar
+tidak muat**. Jadi halaman bisa terlihat agak kosong kalau pesan berikutnya besar. Contohnya foto +
+caption (±330 px) yang tidak muat di sisa ruang; pesan tidak pernah diacak urutannya demi mengisi halaman.
 
 ---
 
@@ -303,6 +352,8 @@ Telepon | Mama | 3 panggilan tak terjawab | 5 mnt lalu
 - Aplikasi yang dikenali (ikon generik berwarna): `Chat`/`WA`, `X`/`Twitter`, `Instagram`/`IG`, `Telepon`,
   `SMS`/`Pesan`, `Email`, `Musik`, `Belanja`. Nama aplikasi lain memakai ikon huruf pertama.
 - Maksimal 6 kartu tampil; sisanya diringkas jadi "+N notifikasi lainnya".
+- Kalau judulnya karakter yang punya foto, kartu memakai foto itu dengan ikon aplikasi kecil di pojoknya
+  (seperti notifikasi pesan di iPhone).
 
 ---
 
@@ -388,19 +439,69 @@ Baris biasa = riwayat pencarian. Baris dengan `|` = hasil pencarian (`judul | ur
 
 ## Karakter & gambar
 
-**Karakter** — klik tombol **Karakter**:
-- Nama tampilan (dipakai untuk mencocokkan nama di naskah, tidak peka huruf besar/kecil — username juga bisa dipakai),
-  username, foto profil (upload atau URL), warna nama untuk chat grup, dan centang verified.
-- Nama yang muncul di naskah tapi belum didaftarkan otomatis memakai **avatar inisial berwarna**.
-  Mereka muncul di bagian "Terdeteksi di naskah" — klik untuk mendaftarkan dan mengeditnya.
-- Karakter bernama **Aku** dipakai untuk preview kamera di video call dan kolom balasan tweet.
+**Karakter**: klik tombol **Karakter**.
+- Nama tampilan dipakai untuk mencocokkan nama di naskah (tidak peka huruf besar/kecil; username juga
+  bisa dipakai). Atur juga username, warna nama untuk chat grup, dan centang verified.
+- Nama yang muncul di naskah tapi belum didaftarkan memakai **avatar inisial berwarna**. Nama-nama itu
+  tampil di bagian "Ada di naskah, belum punya foto": klik avatarnya untuk langsung pasang foto, atau
+  **Daftarkan** untuk mengedit username dan lainnya.
+- Kotak **Aku · pemilik HP** menyimpan foto kamu sendiri. Dipakai untuk tweet/balasan dari `Aku`,
+  kolom balasan tweet, dan preview kamera di video call. Nama `Aku`, `Saya`, dan `Anda` di naskah
+  semuanya merujuk ke karakter ini.
 
-**Gambar** — klik tombol **Gambar**, upload foto, lalu panggil namanya di naskah: `[img: dapur.jpg]`.
-Tombol **+** di tiap gambar menyisipkan tag-nya ke posisi kursor.
+**Gambar**: klik tombol **Gambar**, upload foto, lalu panggil namanya di naskah: `[img: dapur.jpg]`.
+Tombol **+** di tiap gambar menyisipkan tag-nya ke posisi kursor. Gambar dikecilkan otomatis (maks. 1080 px).
 
-Foto yang di-upload otomatis dikecilkan (maks. 1080 px, avatar 320 px) dan disimpan sebagai base64
-di `localStorage`. Kapasitas `localStorage` browser sekitar 5 MB; kalau penuh, akan muncul peringatan —
-hapus beberapa gambar atau gunakan URL.
+### Foto profil
+
+Foto bisa dipasang dari mana saja:
+
+- **Klik avatar di preview** (chat, tweet, DM, telepon, riwayat, story, notifikasi). Muncul menu kecil
+  **Ganti foto / Hapus foto**. Avatar yang belum punya foto menampilkan ikon kamera kecil saat di-hover.
+- **Mode Visual**: klik avatar di chip pengirim composer, atau avatar di sebelah pilihan karakter
+  pada form tweet, thread, DM, telepon, riwayat, dan story.
+- **Panel Karakter**: klik kotak foto, **seret foto** ke kotaknya, **tempel dari clipboard** (`Ctrl+V`),
+  atau isi **Foto via URL**.
+
+Setelah memilih foto, terbuka modal **Atur foto**: geser untuk memindah, scroll/cubit (di HP) atau
+slider untuk zoom, lalu **Pakai**. Hasilnya dipotong persegi (tampil bulat), dikecilkan ke maks.
+256×256 px, dan disimpan sebagai WebP (atau JPEG kalau browser tidak mendukung WebP) kualitas ±0,85,
+biasanya cuma 5–20 KB per foto. Foto HEIC dari iPhone belum didukung browser; ubah ke JPG dulu.
+
+**Foto grup**: klik ikon grup di header chat (di preview), atau avatar di sebelah **Nama grup** pada
+Mode Visual. Fotonya disimpan ke panel Gambar (mis. `foto-grup-kosan-lt-2.webp`) dan ditulis ke naskah:
+
+```text
+[chat: Kosan Lt. 2 | grup | 18:30 | foto: kosan.jpg]
+```
+
+`foto:` juga bisa diisi URL, dan bisa dipakai di chat personal untuk mengganti foto kontak di header.
+
+### Penyimpanan & cadangan proyek
+
+- **Naskah, data karakter, dan pengaturan** ada di `localStorage`.
+- **Foto profil dan gambar panel Gambar** ada di **IndexedDB** (lewat `idb-keyval`), yang kapasitasnya
+  jauh lebih besar dari `localStorage` (±5 MB). Data karakter hanya menyimpan rujukan `idb:<id>`.
+- **Migrasi otomatis**: kalau sebelumnya gambar/foto tersimpan di `localStorage` (versi lama),
+  semuanya dipindah ke IndexedDB saat editor dibuka. Data lama baru dihapus setelah penulisan berhasil,
+  jadi tidak ada yang hilang kalau prosesnya terputus.
+- Kalau penyimpanan browser penuh, muncul pesan yang jelas (bukan gagal diam-diam). Kalau browser tidak
+  mengizinkan IndexedDB, aplikasi kembali menyimpan gambar di `localStorage` dan memberi tahu.
+- Semua data hanya ada di browser itu. Menghapus data situs/browser berarti naskah dan foto ikut hilang.
+
+**Ekspor / impor proyek**: di bagian bawah panel **Karakter** ada tombol **Ekspor proyek** dan
+**Impor proyek**. Ekspor menghasilkan satu `.zip` berisi:
+
+```text
+naskah.txt          naskah apa adanya
+proyek.json         karakter, daftar gambar, pengaturan
+foto/<id>.webp      foto profil
+gambar/001-...      gambar panel Gambar
+```
+
+Pakai untuk pindah perangkat atau cadangan berkala. Impor mengganti naskah, karakter, gambar, dan
+pengaturan sekarang (ada konfirmasi, plus pilihan "Ekspor proyek sekarang dulu, lalu impor").
+Naskah lama masih bisa dikembalikan dengan Urungkan; karakter & gambar tidak.
 
 ## Ekspor
 
@@ -465,7 +566,15 @@ src/
 │   ├── types.ts       #   tipe TypeScript untuk tiap jenis layar
 │   ├── index.ts       #   parseScript(), collectNames(), dll.
 │   ├── time.ts        #   utilitas jam
+│   ├── serialize.ts   #   kebalikan parser: data layar → teks naskah (+ test round-trip)
 │   └── parser.test.ts #   unit test (Vitest)
+├── visual/            # Mode Visual
+│   ├── VisualEditor.tsx  # daftar kartu layar, tambah/hapus/duplikat/urutkan
+│   ├── scriptOps.ts      # operasi pada teks naskah yang menjaga komentar & baris tak dikenal
+│   ├── history.ts        # undo/redo bersama untuk kedua mode
+│   ├── Onboarding.tsx    # panduan 4 langkah untuk pengunjung pertama
+│   ├── pickers.tsx, ui.tsx  # pemilih karakter/gambar/emoji, komponen form
+│   └── editors/          # satu editor per jenis layar (ChatEditors, MessageThread, TweetEditors, ...)
 ├── screens/           # satu komponen per jenis layar
 │   ├── ChatScreen.tsx, TweetScreen.tsx, IgDmScreen.tsx, LockScreen.tsx,
 │   ├── CallScreen.tsx, ExtraScreens.tsx (story, catatan, narasi, pencarian)
@@ -481,7 +590,9 @@ src/
 ├── templates/         # template siap pakai, satu file per template + test
 ├── docs/syntax.ts     # data cheat sheet format naskah + test
 ├── export/            # render ke PNG (html-to-image) + zip (jszip, file-saver)
-├── state/             # tipe pengaturan & penyimpanan localStorage
+├── photos/            # alur ganti foto: menu "Ganti/Hapus foto", modal crop (react-easy-crop), PhotoButton
+├── state/             # tipe, localStorage (naskah/pengaturan), IndexedDB (imageStore: gambar + migrasi),
+│                      # ekspor/impor proyek (project.ts)
 ├── lib/               # utilitas umum, resolver gambar, meta halaman
 ├── App.tsx            # routing (HashRouter)
 └── sample.ts          # contoh naskah lengkap

@@ -14,7 +14,7 @@ export interface SyntaxItem {
 export const SCREEN_TAG_SYNTAX: SyntaxItem[] = [
   {
     code: '[chat: Kosan Lt. 2 | grup | 18:30]',
-    desc: 'Chat. Opsi: grup / personal, jam awal, online, lastseen 17:00.',
+    desc: 'Chat. Opsi: grup / personal, jam awal, online, lastseen 17:00, foto: grup.jpg.',
   },
   {
     code: '[tweet: Sena | 2j]\nisi tweet di sini\nlikes: 12rb | rt: 340 | reply: 89\n-- reply\nBima: balasan',
@@ -64,6 +64,7 @@ export const MESSAGE_SYNTAX: SyntaxItem[] = [
   { code: 'Raka: pesan', desc: 'Pesan masuk (kiri).', context: CHAT },
   { code: '> Aku: pesan', desc: 'Pesan keluar (kanan), centang biru.', context: CHAT },
   { code: 'Raka: oke (19:02)', desc: 'Jam pesan. Tanpa ini, jam naik 1 menit otomatis.', context: CHAT },
+  { code: 'Raka: baris satu\\nbaris dua', desc: 'Baris baru di dalam satu gelembung.', context: CHAT },
   { code: '! Hari ini', desc: 'Pesan sistem di tengah.', context: CHAT },
   { code: '~ Raka sedang mengetik...', desc: 'Indikator mengetik di header.', context: CHAT },
   { code: 'Raka: [img: foto.jpg] caption', desc: 'Pesan gambar (upload di panel Gambar atau URL).', context: CHAT },

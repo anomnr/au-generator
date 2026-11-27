@@ -3,6 +3,7 @@ import type { ScreenKind, ThemeName } from '../parser'
 import type { Asset, Character, Settings } from '../state/types'
 import { colorForName, defaultUsername } from '../lib/util'
 import { getUrlEntry, isUrl, subscribeImages } from '../lib/images'
+import { getStored, isStoredReady, isStoredRef, storedId, subscribeStored } from '../lib/imageCache'
 
 export interface ResolvedCharacter {
   name: string
@@ -22,9 +23,21 @@ interface RenderEnv {
 
 const RenderContext = createContext<RenderEnv | null>(null)
 
-export function resolveCharacter(characters: Character[], name: string): ResolvedCharacter {
+/** Nama di naskah yang berarti pemilik HP */
+export const SELF_NAMES = new Set(['aku', 'anda', 'saya', 'me'])
+export const isSelfName = (name: string) => SELF_NAMES.has(name.trim().toLowerCase())
+
+export function findCharacter(characters: Character[], name: string): Character | undefined {
   const key = name.trim().replace(/^@/, '').toLowerCase()
-  const c = characters.find((ch) => ch.name.trim().toLowerCase() === key || ch.username.toLowerCase() === key)
+  if (SELF_NAMES.has(key)) {
+    const self = characters.find((ch) => ch.self)
+    if (self) return self
+  }
+  return characters.find((ch) => ch.name.trim().toLowerCase() === key || ch.username.toLowerCase() === key)
+}
+
+export function resolveCharacter(characters: Character[], name: string): ResolvedCharacter {
+  const c = findCharacter(characters, name)
   if (c)
     return {
       name: c.name,
@@ -95,14 +108,26 @@ export interface ImageState {
 export function useImage(ref?: string): ImageState {
   const { assets } = useRenderEnv()
   const r = ref?.trim() ?? ''
-  const asset = r ? assets.get(r.toLowerCase()) : undefined
-  const needsFetch = !!r && !asset && isUrl(r)
+  const stored = isStoredRef(r)
+  const asset = r && !stored ? assets.get(r.toLowerCase()) : undefined
+  const needsFetch = !!r && !stored && !asset && isUrl(r)
   const entry = useSyncExternalStore(
     subscribeImages,
     () => (needsFetch ? getUrlEntry(r) : null),
     () => null,
   )
+  // Foto profil di IndexedDB ("idb:<id>"), dimuat ke cache memori saat editor dibuka
+  const storedSrc = useSyncExternalStore(
+    subscribeStored,
+    () => (stored ? (getStored(storedId(r)) ?? (isStoredReady() ? 'missing' : 'loading')) : null),
+    () => null,
+  )
   if (!r) return { status: 'none', label: '' }
+  if (stored) {
+    if (storedSrc === 'loading') return { status: 'loading', label: 'foto' }
+    if (!storedSrc || storedSrc === 'missing') return { status: 'missing', label: 'foto' }
+    return { src: storedSrc, status: 'ok', label: 'foto' }
+  }
   const label = r.split(/[\\/]/).pop() || r
   if (asset) return { src: asset, status: 'ok', label }
   if (r.startsWith('data:')) return { src: r, status: 'ok', label: 'gambar' }
@@ -111,6 +136,15 @@ export function useImage(ref?: string): ImageState {
   if (entry?.status === 'failed') return { src: r, status: 'external', label }
   return { status: 'loading', label }
 }
+
+// ---- Aksi ganti foto dari preview (hanya dipasang di editor) ----
+
+export type PhotoTarget = { type: 'character'; name: string } | { type: 'group'; screenIndex: number }
+
+/** null = tampilan statis (homepage, thumbnail): avatar tidak bisa diklik */
+export const PhotoActionsContext = createContext<((target: PhotoTarget, anchor: HTMLElement) => void) | null>(null)
+
+export const usePhotoActions = () => useContext(PhotoActionsContext)
 
 // ---- Info layar yang sedang dirender (dipakai ScreenPage) ----
 

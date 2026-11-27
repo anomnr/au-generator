@@ -51,8 +51,20 @@ export function HowTo({ theme }: { theme: ThemeName }) {
         Nggak perlu edit gambar sama sekali.
       </SectionHeading>
       <ol className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
-        <Step n={1} title="Tulis naskah" desc="Pakai tag [jenis: ...] buat tiap layar, lalu tulis dialognya kayak naskah drama." delay={0}>
-          <CodeBlock code={SNIPPET} label="Contoh format naskah" className="w-full" />
+        <Step
+          n={1}
+          title="Tulis ceritanya"
+          desc="Nggak hafal format? Pakai Mode Visual: tambah layar, pilih karakter, ketik pesan kayak di aplikasi chat. Suka ngetik? Tulis naskahnya langsung di Mode Naskah."
+          delay={0}
+        >
+          <div className="w-full">
+            <div className="mb-2 flex gap-1 text-[11px] font-semibold">
+              <span className="rounded-md bg-violet-600 px-2 py-0.5 text-white">Visual</span>
+              <span className="rounded-md bg-zinc-200 px-2 py-0.5 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">Naskah</span>
+              <span className="ml-auto self-center font-normal text-zinc-500">dua-duanya selalu sinkron</span>
+            </div>
+            <CodeBlock code={SNIPPET} label="Contoh format naskah" className="w-full" />
+          </div>
         </Step>
         <Step n={2} title="Cek preview" desc="Layarnya langsung muncul di samping, berubah tiap kamu ngetik." delay={90}>
           {screen && (

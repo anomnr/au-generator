@@ -9,7 +9,7 @@ import { cx } from '../lib/util'
 
 const HEADER_H = 60
 const COMPOSER_H = 64
-const AVAILABLE = SCREEN_H - STATUS_H - HEADER_H - COMPOSER_H - HOME_H - 24
+const AVAILABLE = SCREEN_H - STATUS_H - HEADER_H - COMPOSER_H - HOME_H - 8
 
 const OUT_GRADIENT = 'linear-gradient(135deg, #a033ff 0%, #6c4cf5 50%, #3d84f7 100%)'
 

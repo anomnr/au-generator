@@ -1,7 +1,13 @@
-import { useRef, useState } from 'react'
-import { BadgeCheck, Copy, ImagePlus, Link2, Plus, Trash2, Upload, UserPlus, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BadgeCheck, Copy, Download, FolderOpen, ImagePlus, Link2, Plus, Trash2, UserPlus, X } from 'lucide-react'
 import type { Asset, Character } from '../state/types'
-import { colorForName, cx, defaultUsername, fileToDataUrl, initials, NAME_COLORS, uid } from '../lib/util'
+import { cx, fileToDataUrl, NAME_COLORS } from '../lib/util'
+import { newCharacter, newSelfCharacter } from '../state/characters'
+import { PhotoButton, PhotoDropZone } from '../photos/PhotoWidgets'
+import { usePhotoApi, type PhotoSubject } from '../photos/PhotoProvider'
+import { isSelfName } from '../screens/context'
+
+export { newCharacter }
 
 export type PanelTab = 'karakter' | 'gambar'
 
@@ -17,106 +23,59 @@ interface Props {
   onAssets: (a: Asset[]) => void
   onInsert: (text: string) => void
   notify: (msg: string, type?: 'info' | 'error') => void
-}
-
-export function newCharacter(name: string): Character {
-  return {
-    id: uid(),
-    name,
-    username: defaultUsername(name),
-    color: colorForName(name),
-    verified: false,
-  }
-}
-
-function PanelAvatar({ c, size = 48 }: { c: Character; size?: number }) {
-  if (c.avatar)
-    return <img src={c.avatar} alt="" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
-  return (
-    <div
-      className="flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
-      style={{ width: size, height: size, background: c.color, fontSize: Math.round(size * 0.36) }}
-    >
-      {initials(c.name || '?')}
-    </div>
-  )
+  onExportProject: () => void
+  onImportProject: (file: File) => void
+  /** false = IndexedDB tidak tersedia (gambar di localStorage) */
+  persistent: boolean
 }
 
 const input =
   'w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-violet-500'
 
-function CharacterCard({
-  c,
-  onChange,
-  onDelete,
-  notify,
-}: {
-  c: Character
-  onChange: (c: Character) => void
-  onDelete: () => void
-  notify: Props['notify']
-}) {
-  const fileRef = useRef<HTMLInputElement>(null)
+const isWebUrl = (s?: string) => !!s && /^(https?:)?\/\//i.test(s)
+
+function CharacterCard({ c, onChange, onDelete }: { c: Character; onChange: (c: Character) => void; onDelete: () => void }) {
+  const api = usePhotoApi()
   const [urlMode, setUrlMode] = useState(false)
-  const isData = c.avatar?.startsWith('data:')
+  const subject: PhotoSubject = { kind: 'character', name: c.name, id: c.id }
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-3">
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          className="group relative shrink-0"
-          title="Upload foto profil"
-        >
-          <PanelAvatar c={c} size={56} />
-          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-            <Upload size={18} />
-          </span>
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={async (e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (!f) return
-            try {
-              onChange({ ...c, avatar: await fileToDataUrl(f, 320, 0.88) })
-            } catch {
-              notify('Foto tidak bisa dibaca', 'error')
-            }
-          }}
-        />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <input
-            className={input}
-            value={c.name}
-            onChange={(e) => onChange({ ...c, name: e.target.value })}
-            placeholder="Nama tampilan"
-            aria-label="Nama tampilan"
-          />
-          <div className="flex items-center gap-1.5">
-            <span className="text-sm text-zinc-500">@</span>
-            <input
-              className={input}
-              value={c.username}
-              onChange={(e) => onChange({ ...c, username: e.target.value.replace(/\s/g, '') })}
-              placeholder="username"
-              aria-label="Username"
-            />
-          </div>
+    <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-3" data-character-card={c.name}>
+      {c.self && (
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Aku · pemilik HP</div>
+      )}
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <PhotoDropZone c={c} subject={subject} />
         </div>
         <button
           type="button"
           onClick={onDelete}
           className="h-8 w-8 shrink-0 rounded-lg text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
           title="Hapus karakter"
+          aria-label={`Hapus karakter ${c.name}`}
         >
           <Trash2 size={16} className="mx-auto" />
         </button>
+      </div>
+      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+        <input
+          className={input}
+          value={c.name}
+          onChange={(e) => onChange({ ...c, name: e.target.value })}
+          placeholder="Nama tampilan"
+          aria-label="Nama tampilan"
+        />
+        <div className="flex items-center gap-1.5">
+          <span className="text-sm text-zinc-500">@</span>
+          <input
+            className={input}
+            value={c.username}
+            onChange={(e) => onChange({ ...c, username: e.target.value.replace(/\s/g, '') })}
+            placeholder="username"
+            aria-label="Username"
+          />
+        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -154,16 +113,13 @@ function CharacterCard({
         <button
           type="button"
           onClick={() => setUrlMode((v) => !v)}
+          aria-expanded={urlMode}
           className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-200"
         >
           <Link2 size={13} /> Foto via URL
         </button>
         {c.avatar && (
-          <button
-            type="button"
-            onClick={() => onChange({ ...c, avatar: undefined })}
-            className="text-xs text-zinc-500 hover:text-red-400"
-          >
+          <button type="button" onClick={() => api?.remove(subject)} className="text-xs text-zinc-500 hover:text-red-400">
             Hapus foto
           </button>
         )}
@@ -171,12 +127,91 @@ function CharacterCard({
       {urlMode && (
         <input
           className={cx(input, 'mt-2')}
-          value={isData ? '' : (c.avatar ?? '')}
-          placeholder={isData ? 'Foto hasil upload dipakai — tempel URL untuk mengganti' : 'https://…/foto.jpg'}
+          value={isWebUrl(c.avatar) ? c.avatar : ''}
+          aria-label="URL foto profil"
+          placeholder={c.avatar && !isWebUrl(c.avatar) ? 'Foto hasil upload dipakai. Tempel URL untuk mengganti' : 'https://…/foto.jpg'}
           onChange={(e) => onChange({ ...c, avatar: e.target.value.trim() || undefined })}
         />
       )}
     </div>
+  )
+}
+
+/** Ajakan memasang foto "Aku" kalau karakter pemilik HP belum ada */
+function SelfPrompt() {
+  const placeholder = useMemo(() => ({ ...newSelfCharacter(), id: 'aku-baru' }), [])
+  return (
+    <div className="rounded-xl border border-emerald-900/60 bg-emerald-950/20 p-3">
+      <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Aku · pemilik HP</div>
+      <PhotoDropZone c={placeholder} subject={{ kind: 'character', name: 'Aku' }} />
+      <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+        Dipakai untuk tweet & balasan dari <b className="text-zinc-300">Aku</b> dan kolom balas di layar tweet.
+      </p>
+    </div>
+  )
+}
+
+function formatSize(bytes: number) {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/** Ekspor / impor proyek (.zip) */
+function ProjectBackup({ onExport, onImport, persistent }: { onExport: () => void; onImport: (f: File) => void; persistent: boolean }) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [usage, setUsage] = useState<string | null>(null)
+  useEffect(() => {
+    navigator.storage
+      ?.estimate?.()
+      .then((e) => {
+        if (e.usage != null) setUsage(`Terpakai ±${formatSize(e.usage)}`)
+      })
+      .catch(() => {})
+  }, [])
+  return (
+    <section className="mt-6 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3" aria-labelledby="cadangan-proyek">
+      <h3 id="cadangan-proyek" className="text-sm font-semibold text-zinc-100">
+        Cadangan proyek
+      </h3>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+        Semua data cuma tersimpan di browser ini. Ekspor naskah, karakter, dan semua foto/gambar jadi satu file .zip untuk
+        pindah perangkat atau berjaga-jaga kalau data browser terhapus.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onExport}
+          data-export-project
+          className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-500"
+        >
+          <Download size={15} /> Ekspor proyek
+        </button>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700"
+        >
+          <FolderOpen size={15} /> Impor proyek
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".zip,application/zip"
+          className="hidden"
+          data-import-project
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) onImport(f)
+          }}
+        />
+      </div>
+      <p className="mt-2 text-[11px] text-zinc-500">
+        {persistent ? 'Foto & gambar disimpan di IndexedDB browser.' : 'Browser ini menyimpan gambar di localStorage (±5 MB).'}
+        {usage && <> {usage}.</>}
+      </p>
+    </section>
   )
 }
 
@@ -278,7 +313,10 @@ export function CharacterPanel(p: Props) {
   if (!p.open) return null
   const update = (id: string, c: Character) => p.onCharacters(p.characters.map((x) => (x.id === id ? c : x)))
   const registered = new Set(p.characters.map((c) => c.name.trim().toLowerCase()))
-  const autoNames = p.detectedNames.filter((n) => !registered.has(n.toLowerCase()))
+  // "Aku" punya kotak sendiri (pemilik HP), jadi tidak ikut daftar ini
+  const autoNames = p.detectedNames.filter((n) => !registered.has(n.toLowerCase()) && !isSelfName(n))
+  // Kartu "Aku" selalu paling atas
+  const ordered = [...p.characters.filter((c) => c.self), ...p.characters.filter((c) => !c.self)]
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
@@ -311,14 +349,47 @@ export function CharacterPanel(p: Props) {
           ) : (
             <div className="space-y-3">
               <p className="text-xs leading-relaxed text-zinc-400">
-                Nama tampilan dipakai untuk mencocokkan nama di naskah (tidak peka huruf besar/kecil). Karakter yang belum
-                didaftarkan otomatis memakai avatar inisial berwarna.
+                Klik foto atau seret foto ke kotaknya untuk memasang foto profil. Nama tampilan dipakai untuk mencocokkan
+                nama di naskah (tidak peka huruf besar/kecil).
               </p>
-              {p.characters.map((c) => (
+
+              {autoNames.length > 0 && (
+                <div className="rounded-xl border border-zinc-800 p-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Ada di naskah, belum punya foto</h3>
+                    <button
+                      type="button"
+                      onClick={() => p.onCharacters([...p.characters, ...autoNames.map(newCharacter)])}
+                      className="shrink-0 text-xs text-violet-300 hover:text-violet-200"
+                    >
+                      Daftarkan semua
+                    </button>
+                  </div>
+                  <ul className="space-y-1.5">
+                    {autoNames.map((n) => (
+                      <li key={n} className="flex items-center gap-2">
+                        <PhotoButton subject={{ kind: 'character', name: n }} size={34} />
+                        <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">{n}</span>
+                        <button
+                          type="button"
+                          onClick={() => p.onCharacters([...p.characters, newCharacter(n)])}
+                          className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                          title="Daftarkan untuk mengedit username, warna, centang biru"
+                        >
+                          <UserPlus size={13} /> Daftarkan
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[11px] text-zinc-500">Klik avatar untuk langsung pasang foto.</p>
+                </div>
+              )}
+
+              {!p.characters.some((c) => c.self) && <SelfPrompt />}
+              {ordered.map((c) => (
                 <CharacterCard
                   key={c.id}
                   c={c}
-                  notify={p.notify}
                   onChange={(n) => update(c.id, n)}
                   onDelete={() => p.onCharacters(p.characters.filter((x) => x.id !== c.id))}
                 />
@@ -331,38 +402,7 @@ export function CharacterPanel(p: Props) {
                 <Plus size={16} /> Tambah karakter
               </button>
 
-              {autoNames.length > 0 && (
-                <div className="pt-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Terdeteksi di naskah</h3>
-                    <button
-                      type="button"
-                      onClick={() => p.onCharacters([...p.characters, ...autoNames.map(newCharacter)])}
-                      className="text-xs text-violet-300 hover:text-violet-200"
-                    >
-                      Daftarkan semua
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {autoNames.map((n) => {
-                      const c = newCharacter(n)
-                      return (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => p.onCharacters([...p.characters, c])}
-                          className="flex items-center gap-2 rounded-full bg-zinc-900 py-1 pl-1 pr-3 text-sm text-zinc-300 hover:bg-zinc-800"
-                          title="Daftarkan untuk mengedit foto, username, dll."
-                        >
-                          <PanelAvatar c={c} size={24} />
-                          {n}
-                          <UserPlus size={13} className="text-zinc-500" />
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
+              <ProjectBackup onExport={p.onExportProject} onImport={p.onImportProject} persistent={p.persistent} />
             </div>
           )}
         </div>

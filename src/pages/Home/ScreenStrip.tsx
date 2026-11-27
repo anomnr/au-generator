@@ -4,6 +4,7 @@ import { SAMPLE_SCRIPT } from '../../sample'
 import { ScreenThumbnail } from '../../components/ScreenThumbnail'
 import { cx } from '../../lib/util'
 import { Reveal, SectionHeading } from './ui'
+import { DEMO_CHARACTERS } from './demoCharacters'
 
 export const KIND_LABEL: Record<ScreenKind, string> = {
   chat: 'Chat',
@@ -36,7 +37,13 @@ function Item({ kind, screen, theme, hidden }: { kind: ScreenKind; screen: Scree
   return (
     <li className={cx('flex shrink-0 snap-center flex-col items-center gap-2.5', hidden && 'max-md:hidden')} aria-hidden={hidden || undefined}>
       <div className="overflow-hidden rounded-[18px] shadow-xl shadow-zinc-900/10 ring-1 ring-zinc-900/10 transition-transform duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0 dark:shadow-black/40 dark:ring-white/10">
-        <ScreenThumbnail screen={screen} width={150} theme={theme} label={`Contoh layar ${KIND_LABEL[kind]}`} />
+        <ScreenThumbnail
+          screen={screen}
+          width={150}
+          theme={theme}
+          label={`Contoh layar ${KIND_LABEL[kind]}`}
+          characters={DEMO_CHARACTERS}
+        />
       </div>
       <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{KIND_LABEL[kind]}</span>
     </li>

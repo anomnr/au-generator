@@ -8,6 +8,8 @@ const LINE_H = 20
 export interface EditorHandle {
   jumpToLine: (line: number) => void
   insertAtCursor: (text: string) => void
+  /** Taruh kursor di posisi karakter tertentu (dipakai setelah undo/redo) */
+  setCaret: (pos: number) => void
 }
 
 interface EditorProps {
@@ -150,6 +152,16 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
       ta.focus({ preventScroll: true })
       ta.setSelectionRange(pos, pos + (ls[idx]?.length ?? 0))
       requestAnimationFrame(() => ensureVisible(idx + 1, true))
+    },
+    setCaret(pos: number) {
+      const ta = textareaRef.current
+      if (!ta) return
+      requestAnimationFrame(() => {
+        const p = Math.min(pos, ta.value.length)
+        ta.focus({ preventScroll: true })
+        ta.setSelectionRange(p, p)
+        ensureVisible(ta.value.slice(0, p).split('\n').length)
+      })
     },
     insertAtCursor(text: string) {
       const ta = textareaRef.current

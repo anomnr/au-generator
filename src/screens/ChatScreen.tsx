@@ -14,8 +14,8 @@ import {
   Video,
 } from 'lucide-react'
 import type { ChatItem, ChatScreenData, MessageItem } from '../parser'
-import { Avatar, HomeIndicator, Img, SCREEN_H, STATUS_H, HOME_H, StatusBar, Waveform } from './common'
-import { useCharacter, useIsDark } from './context'
+import { Avatar, CameraHint, HomeIndicator, Img, SCREEN_H, STATUS_H, HOME_H, StatusBar, usePhotoTrigger, Waveform } from './common'
+import { useCharacter, useImage, useIsDark, useScreenSlot } from './context'
 import { Paginated } from './Paginated'
 import { ScreenPage } from './ScreenPage'
 import { cx } from '../lib/util'
@@ -23,7 +23,7 @@ import { cx } from '../lib/util'
 const HEADER_H = 60
 const INPUT_H = 62
 const LIST_PAD = 8
-const AVAILABLE = SCREEN_H - STATUS_H - HEADER_H - INPUT_H - HOME_H - LIST_PAD * 2 - 18
+const AVAILABLE = SCREEN_H - STATUS_H - HEADER_H - INPUT_H - HOME_H - LIST_PAD * 2
 
 const SELF_NAMES = new Set(['aku', 'anda', 'saya', 'me', 'kamu'])
 
@@ -304,6 +304,25 @@ function subtitleFor(s: ChatScreenData): string {
   return s.status.text
 }
 
+/** Foto grup (opsi `foto:`) atau ikon grup bawaan; bisa diklik di preview untuk menggantinya */
+function GroupPhoto({ s, dark }: { s: ChatScreenData; dark: boolean }) {
+  const img = useImage(s.photo)
+  const slot = useScreenSlot()
+  const trigger = usePhotoTrigger({ type: 'group', screenIndex: slot.index }, img.src ? 'Ganti foto grup' : 'Pasang foto grup')
+  const style: CSSProperties = { width: 38, height: 38, cursor: trigger ? 'pointer' : undefined }
+  if (img.src) return <img src={img.src} alt="" draggable={false} className="shrink-0 rounded-full object-cover" style={style} {...trigger} />
+  return (
+    <div
+      className={cx('flex shrink-0 items-center justify-center rounded-full', trigger && 'group/photo relative outline-none')}
+      style={{ ...style, background: dark ? '#6a7175' : '#dfe5e7' }}
+      {...trigger}
+    >
+      <Users size={21} color={dark ? '#cfd4d6' : '#ffffff'} fill={dark ? '#cfd4d6' : '#ffffff'} />
+      {trigger && <CameraHint size={38} />}
+    </div>
+  )
+}
+
 function ChatHeader({ s }: { s: ChatScreenData }) {
   const dark = useIsDark()
   const p = palette(dark)
@@ -313,10 +332,8 @@ function ChatHeader({ s }: { s: ChatScreenData }) {
   return (
     <div className="flex shrink-0 items-center gap-1 pl-1.5 pr-3" style={{ height: HEADER_H, background: p.header, color: fg }}>
       <ArrowLeft size={24} className="shrink-0" />
-      {s.mode === 'grup' ? (
-        <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full" style={{ background: dark ? '#6a7175' : '#dfe5e7' }}>
-          <Users size={21} color={dark ? '#cfd4d6' : '#ffffff'} fill={dark ? '#cfd4d6' : '#ffffff'} />
-        </div>
+      {s.mode === 'grup' || s.photo ? (
+        <GroupPhoto s={s} dark={dark} />
       ) : (
         <Avatar name={s.title} size={38} />
       )}
