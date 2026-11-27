@@ -17,6 +17,9 @@ tersimpan otomatis di `localStorage` browser kamu.
 ## Daftar isi
 
 - [Instalasi & menjalankan](#instalasi--menjalankan)
+- [Homepage](#homepage)
+- [Template siap pakai](#template-siap-pakai)
+  - [Menambah template baru](#menambah-template-baru)
 - [Cara pakai singkat](#cara-pakai-singkat)
 - [Format naskah](#format-naskah)
   - [Aturan umum](#aturan-umum)
@@ -42,17 +45,93 @@ npm install      # pasang dependensi
 npm run dev      # jalankan di http://localhost:5173
 ```
 
+Opsional: salin `.env.example` menjadi `.env` untuk mengatur alamat situs (dipakai gambar preview link,
+lihat [Gambar preview link](#gambar-preview-link-open-graph)). Tanpa file ini aplikasi tetap berjalan normal.
+
 Perintah lain:
 
 ```bash
-npm test         # jalankan unit test parser (Vitest)
+npm test         # unit test parser, template, dan cheat sheet (Vitest)
 npm run build    # build produksi ke folder dist/
 npm run preview  # coba hasil build secara lokal
 ```
 
+## Homepage
+
+Aplikasi sekarang dibuka di **homepage**, lalu tombol **Mulai Bikin** membawa ke editor.
+Routing memakai `HashRouter`, jadi aman di-deploy ke Vercel/Netlify tanpa aturan rewrite:
+
+| Alamat | Halaman |
+| --- | --- |
+| `#/` | Homepage |
+| `#/editor` | Editor |
+| `#/editor?template=<id>` | Editor dengan naskah template tertentu (lihat daftar di bawah) |
+
+Logo **AU** di toolbar editor membawa kembali ke homepage.
+
+Isi homepage (berurutan):
+- **Hero** dengan **demo hidup**: naskah mengetik sendiri, dan layar chat di sampingnya ikut bertambah.
+  Yang tampil di sana adalah parser dan komponen layar asli, bukan gambar statis.
+- **Lanjutkan AU terakhir kamu**: hanya muncul kalau sudah ada naskah tersimpan. Isinya judul (komentar
+  pertama naskah), jumlah layar, dan kapan terakhir diedit.
+- **Bisa bikin apa aja**: strip thumbnail semua jenis layar (render asli dari contoh naskah).
+- **Fitur**, **Cara Pakai**, **Cheat sheet** format naskah (dengan tombol salin), **Template**, **FAQ**, dan CTA penutup.
+
+Tema terang/gelap di homepage memakai setting yang sama dengan editor (tersimpan di `localStorage`).
+Animasi otomatis dimatikan kalau perangkat memakai *reduce motion*.
+
+Data cheat sheet ada di [`src/docs/syntax.ts`](src/docs/syntax.ts). Test memastikan setiap contohnya
+bisa di-parse tanpa peringatan, jadi cheat sheet selalu cocok dengan parser.
+
+## Template siap pakai
+
+Klik kartu template di homepage, atau buka langsung `#/editor?template=<id>`.
+Semua karakter dan ceritanya fiksi.
+
+| id | Judul | Isi |
+| --- | --- | --- |
+| `contoh` | Contoh Lengkap | Misteri indomie kosan — memakai **semua** jenis layar |
+| `drama-grup` | Drama Grup Chat | Patungan kado yang berubah jadi perang dingin satu grup |
+| `salah-kirim` | Salah Kirim Chat | Curhat ke sahabat malah kekirim ke gebetan |
+| `thread-curhat` | Thread Curhat di X | Thread "kosan horor" yang viral + balasan + DM |
+| `dm-gebetan` | DM Gebetan di IG | Bales story gebetan, catatan, DM, notifikasi |
+| `telepon-malam` | Telepon Tengah Malam | Notif + panggilan tak terjawab + riwayat + chat (tema gelap) |
+
+**Naskah kamu tidak akan ditimpa diam-diam.** Kalau editor sudah berisi naskah buatanmu sendiri lalu
+kamu membuka template, muncul dialog dengan pilihan **Ganti**, **Simpan naskah lama dulu (download .txt)**,
+atau **Batal**. Kalau isi editor masih kosong atau sama persis dengan salah satu template, template langsung dimuat.
+
+### Menambah template baru
+
+1. Buat file baru di `src/templates/`, misalnya `src/templates/putus-cinta.ts`:
+
+   ```ts
+   import type { Template } from './types'
+
+   const template: Template = {
+     id: 'putus-cinta', // huruf kecil, angka, dan tanda minus (dipakai di URL)
+     title: 'Putus Cinta',
+     description: 'Satu kalimat singkat yang muncul di kartu template.',
+     script: `// ===== AU: "Judul AU" =====
+
+   [chat: Dimas | personal | 22:00 | online]
+   Dimas: kita perlu ngomong
+   > Aku: ngomong apa?
+   `,
+   }
+
+   export default template
+   ```
+
+2. Daftarkan di `src/templates/index.ts`: import file tadi, lalu tambahkan ke array `TEMPLATES`
+   (urutan array = urutan kartu di homepage).
+3. Jalankan `npm test`. Template yang naskahnya menghasilkan peringatan akan membuat test gagal,
+   lengkap dengan nomor baris dan pesannya.
+
 ## Cara pakai singkat
 
-1. Klik **Contoh Naskah** untuk melihat contoh yang memakai semua jenis layar.
+1. Di homepage, klik **Mulai Bikin** (atau pilih salah satu template).
+   Di editor, tombol **Contoh Naskah** memuat contoh yang memakai semua jenis layar.
 2. Edit naskah di panel kiri. Preview di kanan langsung berubah.
    Di HP, pindah antara tab **Naskah** dan **Preview**.
 3. Buka **Karakter** untuk mengatur foto profil, username, warna nama, dan centang verified.
@@ -358,6 +437,24 @@ Atau lewat terminal: `npm i -g vercel` lalu `vercel` (ikuti petunjuknya), dan `v
 
 Cara cepat tanpa Git: jalankan `npm run build`, lalu seret folder `dist/` ke [app.netlify.com/drop](https://app.netlify.com/drop).
 
+### Gambar preview link (Open Graph)
+
+Supaya link yang dibagikan di X/WhatsApp tampil dengan gambar `og.png`, isi alamat situsmu (tanpa `/` di akhir)
+sebagai environment variable `VITE_SITE_URL`, lalu deploy ulang:
+
+- **Vercel:** Project → Settings → Environment Variables → `VITE_SITE_URL` = `https://nama-proyek.vercel.app`
+- **Netlify:** Site configuration → Environment variables → `VITE_SITE_URL` = `https://nama-situs.netlify.app`
+- **Lokal / build manual:** salin `.env.example` menjadi `.env`, lalu isi nilainya:
+
+  ```bash
+  cp .env.example .env
+  # lalu edit .env → VITE_SITE_URL=https://nama-situs.netlify.app
+  ```
+
+  File `.env` sengaja tidak ikut di-commit (ada di `.gitignore`). `.env.example` adalah contohnya.
+
+Tanpa variabel ini, gambar tetap memakai alamat relatif `/og.png`, yang tidak selalu dibaca oleh X/WhatsApp.
+
 ---
 
 ## Struktur kode
@@ -375,12 +472,32 @@ src/
 │   ├── ScreenPage.tsx #   root layar 390×844 + frame HP + watermark + kartu preview
 │   ├── Paginated.tsx  #   ukur tinggi pesan & pecah jadi beberapa layar
 │   └── common.tsx     #   status bar, avatar, gambar, badge, dll.
-├── components/        # UI aplikasi: Editor, Toolbar, PreviewPane, CharacterPanel
+├── pages/
+│   ├── Editor.tsx     # halaman editor (#/editor), dimuat terpisah (lazy)
+│   ├── Home/          # homepage (#/), satu file per section: Hero, LiveDemo, Features, ...
+│   └── OgCard.tsx     # komposisi gambar og.png (khusus mode dev: #/og)
+├── components/        # Editor, Toolbar, PreviewPane, CharacterPanel, ConfirmDialog,
+│                      # ScreenThumbnail (thumbnail render asli, lazy via IntersectionObserver)
+├── templates/         # template siap pakai, satu file per template + test
+├── docs/syntax.ts     # data cheat sheet format naskah + test
 ├── export/            # render ke PNG (html-to-image) + zip (jszip, file-saver)
 ├── state/             # tipe pengaturan & penyimpanan localStorage
-├── lib/               # utilitas umum & resolver gambar
+├── lib/               # utilitas umum, resolver gambar, meta halaman
+├── App.tsx            # routing (HashRouter)
 └── sample.ts          # contoh naskah lengkap
 ```
 
-Saat `npm run dev`, tersedia parameter URL untuk pengecekan cepat:
-`?only=chat,tweet` (tampilkan jenis layar tertentu saja), `?theme=dark`, `?frame=1`, `?tab=preview`.
+Saat `npm run dev`, tersedia parameter URL untuk pengecekan cepat di editor, bisa ditulis di query biasa
+atau di hash (`#/editor?only=chat`): `?only=chat,tweet` (tampilkan jenis layar tertentu saja),
+`?theme=dark`, `?frame=1`, `?tab=preview`. Parameter ini tidak aktif di build produksi.
+
+### Memperbarui gambar `og.png`
+
+`public/og.png` (1200×630) dibuat dari halaman `#/og` yang berisi mockup hero. Kalau tampilan hero berubah:
+jalankan `npm run dev`, buka `http://localhost:5173/#/og` dengan ukuran jendela 1200×630,
+lalu screenshot dan simpan ke `public/og.png`. Contoh dengan Chrome headless:
+
+```bash
+chrome --headless=new --window-size=1200,630 --virtual-time-budget=4000 \
+  --screenshot=public/og.png "http://localhost:5173/#/og"
+```

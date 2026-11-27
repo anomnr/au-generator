@@ -40,7 +40,7 @@ function highlightInline(text: string, keyBase: string): ReactNode[] {
 }
 
 /** Highlight satu baris. Hanya mengubah warna (bukan ketebalan) supaya lebar huruf tetap sama dengan textarea. */
-function highlightLine(line: string): ReactNode {
+export function highlightLine(line: string): ReactNode {
   const t = line.trim()
   if (!t) return line
   if (t.startsWith('//')) return <span className="text-zinc-500">{line}</span>

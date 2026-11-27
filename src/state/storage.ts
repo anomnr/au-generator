@@ -41,19 +41,39 @@ export function usePersistentState<T>(
   )
   const errRef = useRef(onError)
   errRef.current = onError
-  const first = useRef(true)
+  // Nilai awal tidak disimpan ulang; baru disimpan setelah benar-benar berubah
+  const loaded = useRef(value)
+  const changed = useRef(false)
+  const pending = useRef(false)
+  const latest = useRef(value)
+  latest.current = value
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
+    if (!changed.current && value === loaded.current) return
+    changed.current = true
+    pending.current = true
     const t = setTimeout(() => {
+      pending.current = false
       const err = saveJSON(key, value)
       if (err) errRef.current?.(err)
     }, delay)
     return () => clearTimeout(t)
   }, [key, value, delay])
+
+  // Simpan perubahan yang masih tertunda saat pindah halaman / menutup tab
+  useEffect(() => {
+    const flush = () => {
+      if (!pending.current) return
+      pending.current = false
+      const err = saveJSON(key, latest.current)
+      if (err) errRef.current?.(err)
+    }
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [key])
 
   return [value, setValue] as const
 }

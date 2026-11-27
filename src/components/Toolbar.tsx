@@ -11,6 +11,7 @@ import {
   Sun,
   Users,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { Settings, WatermarkPosition } from '../state/types'
 import { cx } from '../lib/util'
 
@@ -136,7 +137,7 @@ export function Toolbar(p: ToolbarProps) {
   const { settings, onSettings } = p
   return (
     <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-800 bg-zinc-900/95 px-3 py-2 backdrop-blur">
-      <div className="mr-1 flex shrink-0 items-center gap-2">
+      <Link to="/" className="mr-1 flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400" title="Kembali ke beranda" aria-label="AU Generator — kembali ke beranda">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 text-[11px] font-black text-white">
           AU
         </div>
@@ -144,7 +145,7 @@ export function Toolbar(p: ToolbarProps) {
           <div className="text-sm font-semibold text-white">AU Generator</div>
           <div className="text-[10px] text-zinc-500">screenshot fiksi untuk X</div>
         </div>
-      </div>
+      </Link>
 
       <div className="thin-scroll order-last -mx-3 flex w-[calc(100%+1.5rem)] min-w-0 items-center gap-2 overflow-x-auto px-3 py-0.5 md:order-none md:mx-0 md:w-auto md:flex-1 md:px-0">
         <button type="button" onClick={p.onSample} className={cx(btn, 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700')}>
