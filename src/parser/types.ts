@@ -65,6 +65,9 @@ export type DmItem = MessageItem | SystemItem | SeenItem
 
 export type ChatStatus = { type: 'online' } | { type: 'lastseen'; time: string } | { type: 'text'; text: string }
 
+/** Gaya tampilan WA: Android atau iOS */
+export type ChatPlatform = 'android' | 'ios'
+
 export interface ChatScreenData extends BaseScreen {
   kind: 'chat'
   title: string
@@ -73,6 +76,8 @@ export interface ChatScreenData extends BaseScreen {
   status?: ChatStatus
   /** Foto grup/kontak di header: nama gambar di panel Gambar atau URL (`foto: kosan.jpg`) */
   photo?: string
+  /** Gaya tampilan layar ini (`ios` / `android`); kosong = Android */
+  platform?: ChatPlatform
   /** Teks indikator mengetik di header (`~ teks`) */
   typing?: string
   items: ChatItem[]

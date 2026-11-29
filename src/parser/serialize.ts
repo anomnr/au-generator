@@ -83,7 +83,7 @@ function itemLines(items: (ChatScreenData | DmScreenData)['items'], start: strin
 function chat(s: ChatScreenData): string[] {
   const status =
     s.status?.type === 'online' ? 'online' : s.status?.type === 'lastseen' ? `lastseen ${s.status.time}` : s.status?.text
-  const lines = [tag('chat', [s.title, s.mode, s.startTime, ...(status ? [status] : []), ...(s.photo ? [`foto: ${s.photo}`] : []), ...themeOpt(s.theme)]), ...itemLines(s.items, s.startTime)]
+  const lines = [tag('chat', [s.title, s.mode, s.startTime, ...(status ? [status] : []), ...(s.photo ? [`foto: ${s.photo}`] : []), ...(s.platform ? [s.platform] : []), ...themeOpt(s.theme)]), ...itemLines(s.items, s.startTime)]
   if (s.typing) lines.push(`~ ${s.typing}`)
   return lines
 }

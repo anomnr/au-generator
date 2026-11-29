@@ -195,3 +195,13 @@ describe('foto grup', () => {
     expect(serializeScreen({ ...s, photo: 'raka.webp' })).toContain('[chat: Raka | personal | 09:00 | online | foto: raka.webp]')
   })
 })
+
+describe('gaya WA (ios / android)', () => {
+  it('opsi platform ditulis ulang dan tetap round-trip', () => {
+    const src = '[chat: Raka | personal | 09:00 | online | ios]\nRaka: p\n'
+    expect(serializeScript(parseScript(src).screens)).toBe(src)
+    const s = parseScript('[chat: Raka | personal | 09:00]\nRaka: p').screens[0] as ChatScreenData
+    expect(serializeScreen({ ...s, platform: 'android' })).toContain('[chat: Raka | personal | 09:00 | android]')
+    expect(serializeScreen({ ...s, platform: undefined })).toContain('[chat: Raka | personal | 09:00]')
+  })
+})

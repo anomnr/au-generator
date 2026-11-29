@@ -1,15 +1,18 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react'
 import {
   ArrowLeft,
   Ban,
   Camera,
   CheckCheck,
+  ChevronLeft,
   EllipsisVertical,
   Mic,
   Paperclip,
   Phone,
   Play,
+  Plus,
   Smile,
+  Sticker,
   Users,
   Video,
 } from 'lucide-react'
@@ -27,7 +30,11 @@ const AVAILABLE = SCREEN_H - STATUS_H - HEADER_H - INPUT_H - HOME_H - LIST_PAD *
 
 const SELF_NAMES = new Set(['aku', 'anda', 'saya', 'me', 'kamu'])
 
-const palette = (dark: boolean) => ({
+/** true = gaya iOS, false = gaya Android (bawaan) */
+const IosContext = createContext(false)
+const useIos = () => useContext(IosContext)
+
+const androidPalette = (dark: boolean) => ({
   header: dark ? '#1f2c34' : '#008069',
   bg: dark ? '#0b141a' : '#efeae2',
   inBubble: dark ? '#202c33' : '#ffffff',
@@ -39,7 +46,32 @@ const palette = (dark: boolean) => ({
   input: dark ? '#1f2c34' : '#ffffff',
   accent: '#00a884',
   tick: '#53bdeb',
+  headerFg: dark ? '#e9edef' : '#ffffff',
 })
+
+const iosPalette = (dark: boolean): ReturnType<typeof androidPalette> => ({
+  header: dark ? '#1c1c1e' : '#f6f6f6',
+  bg: dark ? '#0b0b0b' : '#efeae2',
+  inBubble: dark ? '#262628' : '#ffffff',
+  outBubble: dark ? '#005c4b' : '#d9fdd3',
+  text: dark ? '#ffffff' : '#000000',
+  meta: dark ? 'rgba(255,255,255,0.55)' : '#7c8287',
+  system: dark ? '#262628' : '#ffffffee',
+  systemText: dark ? '#a1a1a6' : '#54656f',
+  input: dark ? '#1c1c1e' : '#f6f6f6',
+  accent: '#25d366',
+  tick: '#53bdeb',
+  headerFg: dark ? '#ffffff' : '#000000',
+})
+
+const palette = (dark: boolean, ios = false) => (ios ? iosPalette(dark) : androidPalette(dark))
+
+/** Palet sesuai gaya layar yang sedang dirender */
+function usePalette() {
+  const dark = useIsDark()
+  const ios = useIos()
+  return { dark, ios, p: palette(dark, ios) }
+}
 
 /** Pola latar halus (generik) */
 const doodle = (dark: boolean) => {
@@ -63,15 +95,32 @@ function Tail({ side, color }: { side: 'left' | 'right'; color: string }) {
   )
 }
 
+/** Ekor gelembung gaya iOS: melengkung di pojok bawah pesan terakhir */
+function IosTail({ side, color }: { side: 'left' | 'right'; color: string }) {
+  return (
+    <svg
+      width="14"
+      height="18"
+      viewBox="0 0 14 18"
+      className="absolute bottom-0"
+      style={side === 'left' ? { left: -8 } : { right: -8, transform: 'scaleX(-1)' }}
+      aria-hidden
+    >
+      <path d="M14 0V18H0C5 17.5 9 14.5 9.5 7V0z" fill={color} />
+    </svg>
+  )
+}
+
 interface MsgProps {
   msg: MessageItem
   group: boolean
   first: boolean
+  /** pesan terakhir dari pengirim yang sama berturut-turut (dipakai gaya iOS) */
+  last: boolean
 }
 
 function TimeStamp({ msg, overlay }: { msg: MessageItem; overlay?: boolean }) {
-  const dark = useIsDark()
-  const p = palette(dark)
+  const { p } = usePalette()
   return (
     <span
       className={cx(
@@ -116,8 +165,7 @@ function ReplyQuote({ replyTo, quote }: { replyTo: string; quote: string }) {
 }
 
 function MessageBody({ msg }: { msg: MessageItem }) {
-  const dark = useIsDark()
-  const p = palette(dark)
+  const { p } = usePalette()
   const c = msg.content
   switch (c.type) {
     case 'text':
@@ -180,8 +228,7 @@ function MessageBody({ msg }: { msg: MessageItem }) {
 }
 
 function VoiceNote({ msg, duration }: { msg: MessageItem; duration: string }) {
-  const dark = useIsDark()
-  const p = palette(dark)
+  const { dark, p } = usePalette()
   const wave = dark ? 'rgba(233,237,239,0.35)' : 'rgba(17,27,33,0.25)'
   return (
     <div className="flex w-[280px] items-center gap-2 px-[8px] pb-[20px] pt-[8px]">
@@ -209,15 +256,15 @@ function VoiceNote({ msg, duration }: { msg: MessageItem; duration: string }) {
 }
 
 function Reactions({ msg }: { msg: MessageItem }) {
-  const dark = useIsDark()
+  const { dark, p } = usePalette()
   if (!msg.reactions.length) return null
   const emojis = [...new Set(msg.reactions.map((r) => r.emoji))]
   return (
     <div
       className={cx('absolute -bottom-[16px] flex items-center gap-0.5 rounded-full px-1.5 py-[1px] text-[14px]', msg.outgoing ? 'right-3' : 'left-3')}
       style={{
-        background: dark ? '#202c33' : '#ffffff',
-        boxShadow: dark ? '0 0 0 2px #0b141a' : '0 1px 2px rgba(0,0,0,0.15), 0 0 0 2px #efeae2',
+        background: p.inBubble,
+        boxShadow: dark ? `0 0 0 2px ${p.bg}` : `0 1px 2px rgba(0,0,0,0.15), 0 0 0 2px ${p.bg}`,
       }}
     >
       {emojis.join('')}
@@ -226,12 +273,12 @@ function Reactions({ msg }: { msg: MessageItem }) {
   )
 }
 
-function ChatMessage({ msg, group, first }: MsgProps) {
-  const dark = useIsDark()
-  const p = palette(dark)
+function ChatMessage({ msg, group, first, last }: MsgProps) {
+  const { ios, p } = usePalette()
   const ch = useCharacter(msg.from)
   const bubble = msg.outgoing ? p.outBubble : p.inBubble
   const showAvatarCol = group && !msg.outgoing
+  if (ios) return <IosChatMessage msg={msg} group={group} first={first} last={last} />
 
   return (
     <div
@@ -266,9 +313,45 @@ function ChatMessage({ msg, group, first }: MsgProps) {
   )
 }
 
+function IosChatMessage({ msg, group, first, last }: MsgProps) {
+  const { p } = usePalette()
+  const ch = useCharacter(msg.from)
+  const bubble = msg.outgoing ? p.outBubble : p.inBubble
+  const showAvatarCol = group && !msg.outgoing
+  const side = msg.outgoing ? 'right' : 'left'
+  return (
+    <div
+      className={cx('flex items-end px-[12px]', msg.outgoing ? 'justify-end' : 'justify-start')}
+      style={{ paddingTop: first ? 8 : 2, paddingBottom: msg.reactions.length ? 16 : 0 }}
+    >
+      {showAvatarCol && <div className="mr-[8px] w-[28px] shrink-0">{last && <Avatar name={msg.from} size={28} />}</div>}
+      <div
+        className="relative max-w-[78%] text-[16px] leading-[21px] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]"
+        style={{
+          background: bubble,
+          color: p.text,
+          borderRadius: 14,
+          borderBottomLeftRadius: last && !msg.outgoing ? 4 : 14,
+          borderBottomRightRadius: last && msg.outgoing ? 4 : 14,
+          marginLeft: !showAvatarCol && !msg.outgoing ? 6 : 0,
+          marginRight: msg.outgoing ? 6 : 0,
+        }}
+      >
+        {last && <IosTail side={side} color={bubble} />}
+        {group && first && !msg.outgoing && (
+          <div className="-mb-[5px] px-[9px] pt-[5px] text-[13px] font-semibold leading-[17px]" style={{ color: ch.color }}>
+            {ch.name}
+          </div>
+        )}
+        <MessageBody msg={msg} />
+        <Reactions msg={msg} />
+      </div>
+    </div>
+  )
+}
+
 function SystemPill({ text }: { text: string }) {
-  const dark = useIsDark()
-  const p = palette(dark)
+  const { p } = usePalette()
   return (
     <div className="flex justify-center px-10 py-[8px]">
       <div
@@ -281,11 +364,19 @@ function SystemPill({ text }: { text: string }) {
   )
 }
 
+const sameSender = (a: ChatItem | undefined, b: MessageItem) =>
+  !!a && a.type === 'message' && a.from.toLowerCase() === b.from.toLowerCase() && a.outgoing === b.outgoing
+
 const isGroupStart = (items: ChatItem[], i: number) => {
   const cur = items[i]
-  const prev = items[i - 1]
   if (cur.type !== 'message') return false
-  return !prev || prev.type !== 'message' || prev.from.toLowerCase() !== cur.from.toLowerCase() || prev.outgoing !== cur.outgoing
+  return !sameSender(items[i - 1], cur)
+}
+
+const isGroupEnd = (items: ChatItem[], i: number) => {
+  const cur = items[i]
+  if (cur.type !== 'message') return false
+  return !sameSender(items[i + 1], cur)
 }
 
 function subtitleFor(s: ChatScreenData): string {
@@ -324,11 +415,32 @@ function GroupPhoto({ s, dark }: { s: ChatScreenData; dark: boolean }) {
 }
 
 function ChatHeader({ s }: { s: ChatScreenData }) {
-  const dark = useIsDark()
-  const p = palette(dark)
+  const { dark, ios, p } = usePalette()
   const ch = useCharacter(s.title)
   const sub = subtitleFor(s)
-  const fg = dark ? '#e9edef' : '#ffffff'
+  const fg = p.headerFg
+  if (ios)
+    return (
+      <div
+        className="flex shrink-0 items-center gap-1 pl-1 pr-4"
+        style={{ height: HEADER_H, background: p.header, color: fg, borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)'}` }}
+      >
+        <ChevronLeft size={30} strokeWidth={2.2} className="-mr-1 shrink-0" />
+        {s.mode === 'grup' || s.photo ? <GroupPhoto s={s} dark={dark} /> : <Avatar name={s.title} size={38} />}
+        <div className="ml-2 min-w-0 flex-1">
+          <div className="truncate text-[17px] font-semibold leading-[21px]">{s.mode === 'grup' ? s.title : ch.name}</div>
+          {sub && (
+            <div className="truncate text-[12px] leading-[16px]" style={{ color: p.meta }}>
+              {sub}
+            </div>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-6">
+          <Video size={25} strokeWidth={1.8} />
+          <Phone size={21} strokeWidth={1.8} />
+        </div>
+      </div>
+    )
   return (
     <div className="flex shrink-0 items-center gap-1 pl-1.5 pr-3" style={{ height: HEADER_H, background: p.header, color: fg }}>
       <ArrowLeft size={24} className="shrink-0" />
@@ -351,9 +463,25 @@ function ChatHeader({ s }: { s: ChatScreenData }) {
 }
 
 function InputBar() {
-  const dark = useIsDark()
-  const p = palette(dark)
+  const { dark, ios, p } = usePalette()
   const iconC = dark ? '#8696a0' : '#54656f'
+  if (ios)
+    return (
+      <div
+        className="flex shrink-0 items-center gap-3 px-3"
+        style={{ height: INPUT_H, background: p.input, borderTop: `1px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`, color: p.headerFg }}
+      >
+        <Plus size={28} strokeWidth={1.8} className="shrink-0" />
+        <div
+          className="flex h-[36px] flex-1 items-center justify-end rounded-full px-3"
+          style={{ background: dark ? '#2c2c2e' : '#ffffff', border: `1px solid ${dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.12)'}` }}
+        >
+          <Sticker size={20} strokeWidth={1.8} />
+        </div>
+        <Camera size={25} strokeWidth={1.8} className="shrink-0" />
+        <Mic size={24} strokeWidth={1.8} className="shrink-0" />
+      </div>
+    )
   return (
     <div className="flex shrink-0 items-center gap-[6px] px-[6px]" style={{ height: INPUT_H }}>
       <div className="flex h-[48px] flex-1 items-center gap-3 rounded-full px-3" style={{ background: p.input }}>
@@ -372,14 +500,22 @@ function InputBar() {
 }
 
 export function ChatScreen({ data }: { data: ChatScreenData }) {
-  const dark = useIsDark()
-  const p = palette(dark)
+  const ios = data.platform === 'ios'
+  return (
+    <IosContext.Provider value={ios}>
+      <ChatScreenBody data={data} />
+    </IosContext.Provider>
+  )
+}
+
+function ChatScreenBody({ data }: { data: ChatScreenData }) {
+  const { dark, ios, p } = usePalette()
   const group = data.mode === 'grup'
   const bgStyle: CSSProperties = { background: p.bg, backgroundImage: doodle(dark) }
 
   const renderItem = (it: ChatItem, i: number, pageStart: boolean): ReactNode => {
     if (it.type === 'system') return <SystemPill text={it.text} />
-    return <ChatMessage msg={it} group={group} first={pageStart || isGroupStart(data.items, i)} />
+    return <ChatMessage msg={it} group={group} first={pageStart || isGroupStart(data.items, i)} last={isGroupEnd(data.items, i)} />
   }
 
   return (
@@ -392,13 +528,22 @@ export function ChatScreen({ data }: { data: ChatScreenData }) {
         const last = data.items.slice(s, e).filter((x): x is MessageItem => x.type === 'message').pop()
         return (
           <ScreenPage page={page} total={total} style={bgStyle}>
-            <StatusBar time={last?.time ?? data.clock} tone="light" style={{ background: p.header }} />
+            <StatusBar
+              time={last?.time ?? data.clock}
+              tone={ios && !dark ? 'dark' : 'light'}
+              variant={ios ? 'ios' : 'android'}
+              style={{ background: p.header }}
+            />
             <ChatHeader s={data} />
             <div className="min-h-0 flex-1 overflow-hidden" style={{ paddingTop: LIST_PAD, paddingBottom: LIST_PAD }}>
               {content}
             </div>
             <InputBar />
-            <HomeIndicator tone={dark ? 'light' : 'dark'} />
+            <HomeIndicator
+              tone={dark ? 'light' : 'dark'}
+              variant={ios ? 'ios' : 'android'}
+              style={ios ? { background: p.input } : undefined}
+            />
           </ScreenPage>
         )
       }}

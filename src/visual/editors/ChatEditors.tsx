@@ -1,4 +1,4 @@
-import type { ChatScreenData, ChatStatus, DmScreenData, MessageItem } from '../../parser'
+import type { ChatPlatform, ChatScreenData, ChatStatus, DmScreenData, MessageItem } from '../../parser'
 import { DraftInput, Field, Segmented, TimeInput } from '../ui'
 import { NamePicker } from '../pickers'
 import { PhotoButton } from '../../photos/PhotoWidgets'
@@ -85,7 +85,20 @@ export function ChatEditor({ screen: s, onChange }: ScreenEditorProps<ChatScreen
           )}
         </div>
       )}
-      <ThemeField screen={s} onChange={onChange} />
+      <div className="flex flex-wrap items-end gap-3">
+        <ThemeField screen={s} onChange={onChange} />
+        <Field label="Gaya HP">
+          <Segmented<ChatPlatform>
+            label="Gaya HP layar ini"
+            value={s.platform ?? 'android'}
+            options={[
+              { value: 'android', label: 'Android' },
+              { value: 'ios', label: 'iPhone' },
+            ]}
+            onChange={(v) => onChange({ ...s, platform: v === 'ios' ? 'ios' : undefined })}
+          />
+        </Field>
+      </div>
       <MessageThread
         variant="chat"
         items={s.items}

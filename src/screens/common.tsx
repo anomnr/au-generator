@@ -33,19 +33,58 @@ function BatteryIcon({ color, level = 0.8 }: { color: string; level?: number }) 
   )
 }
 
+/** Baterai tegak kecil ala status bar Android */
+function AndroidBattery({ color }: { color: string }) {
+  return (
+    <svg width="9" height="15" viewBox="0 0 9 15" aria-hidden>
+      <rect x="3" y="0" width="3" height="2" rx="0.5" fill={color} />
+      <rect x="0" y="1.5" width="9" height="13.5" rx="1.5" fill={color} fillOpacity="0.35" />
+      <rect x="0" y="4" width="9" height="11" rx="1.5" fill={color} />
+    </svg>
+  )
+}
+
+/** Sinyal segitiga ala Android */
+function AndroidSignal({ color }: { color: string }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+      <path d="M14 0v14H0z" fill={color} />
+    </svg>
+  )
+}
+
 export function StatusBar({
   time,
   tone = 'dark',
+  variant = 'ios',
   className,
   style,
 }: {
   time: string
   /** warna ikon: 'dark' = ikon hitam (untuk latar terang) */
   tone?: 'dark' | 'light'
+  /** gaya status bar: iOS (bawaan) atau Android */
+  variant?: 'ios' | 'android'
   className?: string
   style?: CSSProperties
 }) {
   const color = tone === 'dark' ? '#000000' : '#ffffff'
+  if (variant === 'android')
+    return (
+      <div
+        className={cx('relative z-10 flex shrink-0 items-center justify-between pl-6 pr-5', className)}
+        style={{ height: STATUS_H, color, ...style }}
+      >
+        <span className="text-[15px] font-medium" style={{ fontFeatureSettings: '"tnum"' }}>
+          {time}
+        </span>
+        <div className="flex items-center gap-[7px]">
+          <Wifi size={16} strokeWidth={2.8} color={color} />
+          <AndroidSignal color={color} />
+          <AndroidBattery color={color} />
+        </div>
+      </div>
+    )
   return (
     <div
       className={cx('relative z-10 flex shrink-0 items-center justify-between pl-9 pr-7', className)}
@@ -63,11 +102,23 @@ export function StatusBar({
   )
 }
 
-export function HomeIndicator({ tone = 'dark', className }: { tone?: 'dark' | 'light'; className?: string }) {
+export function HomeIndicator({
+  tone = 'dark',
+  variant = 'ios',
+  className,
+  style,
+}: {
+  tone?: 'dark' | 'light'
+  /** Android: garis navigasi gestur yang lebih tipis & pendek */
+  variant?: 'ios' | 'android'
+  className?: string
+  style?: CSSProperties
+}) {
+  const android = variant === 'android'
   return (
-    <div className={cx('flex shrink-0 items-end justify-center pb-[7px]', className)} style={{ height: HOME_H }}>
+    <div className={cx('flex shrink-0 items-end justify-center', android ? 'pb-[8px]' : 'pb-[7px]', className)} style={{ height: HOME_H, ...style }}>
       <div
-        className="h-[5px] w-[134px] rounded-full"
+        className={cx('rounded-full', android ? 'h-[4px] w-[108px]' : 'h-[5px] w-[134px]')}
         style={{ background: tone === 'dark' ? '#000' : '#fff', opacity: tone === 'dark' ? 0.85 : 0.9 }}
       />
     </div>

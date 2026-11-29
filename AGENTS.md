@@ -18,7 +18,7 @@ foto dan gambar di IndexedDB. UI-nya berbahasa Indonesia santai. Repo: `github.c
 | Perintah | Fungsi |
 | --- | --- |
 | `npm run dev` | Dev server Vite di port 5173. Pemilik repo biasanya sudah menjalankannya sendiri, **jangan dimatikan**. Kalau port terkunci, pakai server yang sudah jalan. |
-| `npm test` | Vitest (`vitest run`). Saat ini 148 test di 13 file. Test IndexedDB memakai `fake-indexeddb`. |
+| `npm test` | Vitest (`vitest run`). Saat ini 151 test di 13 file. Test IndexedDB memakai `fake-indexeddb`. |
 | `npx tsc --noEmit` | Type-check. |
 | `npm run build` | `tsc --noEmit && vite build` ke `dist/`. |
 
@@ -98,9 +98,13 @@ ParseResult { screens, warnings, droppedLines }
   - `LockScreen.tsx` (notif);
   - `CallScreen.tsx` (telepon dan riwayat telepon);
   - `ExtraScreens.tsx` (story, catatan, narasi, pencarian).
+- Chat WA punya dua gaya: Android (bawaan) dan iOS. Dipilih **per layar** lewat `ChatScreenData.platform`
+  (opsi `ios`/`iphone`/`android` di tag; field "Gaya HP" di Mode Visual). Tidak ada pengaturan global.
+  `StatusBar`/`HomeIndicator` di `common.tsx` punya prop `variant: 'ios' | 'android'`.
 - `ScreenPage.tsx`: bingkai satu halaman (status bar, watermark, `data-export-node`, `FRAME_PAD`)
   dan `PreviewContext` untuk klik di preview.
-- `Paginated.tsx`: pemecah chat/DM/tweet panjang menjadi beberapa halaman.
+- `Paginated.tsx`: pemecah chat/DM/tweet/narasi/catatan panjang menjadi beberapa halaman. Narasi memakai
+  `fixedArea` (isinya ditengahkan, jadi tinggi area dihitung manual, bukan diukur dari parent).
   - Tinggi item diukur di portal tersembunyi, sekali normal dan sekali sebagai awal halaman.
   - Ruang tersedia diukur dari parent list halaman pertama (`data-page-list`).
   - Fungsi murninya `paginate()` diuji di `paginate.test.ts`.

@@ -14,7 +14,7 @@ export interface SyntaxItem {
 export const SCREEN_TAG_SYNTAX: SyntaxItem[] = [
   {
     code: '[chat: Kosan Lt. 2 | grup | 18:30]',
-    desc: 'Chat. Opsi: grup / personal, jam awal, online, lastseen 17:00, foto: grup.jpg.',
+    desc: 'Chat. Opsi: grup / personal, jam awal, online, lastseen 17:00, foto: grup.jpg, ios / android.',
   },
   {
     code: '[tweet: Sena | 2j]\nisi tweet di sini\nlikes: 12rb | rt: 340 | reply: 89\n-- reply\nBima: balasan',

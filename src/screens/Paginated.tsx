@@ -53,6 +53,11 @@ interface PaginatedProps<T> {
   /** Kelas untuk container daftar (harus sama dengan container di halaman) */
   listClassName?: string
   renderPage: (content: ReactNode, page: number, total: number, range: [number, number]) => ReactNode
+  /**
+   * true = selalu pakai `available` apa adanya, tanpa mengukur parent daftar di halaman
+   * (untuk layout yang isinya ditengahkan, mis. narasi, sehingga parent-nya tidak setinggi area).
+   */
+  fixedArea?: boolean
 }
 
 /**
@@ -62,7 +67,7 @@ interface PaginatedProps<T> {
  * - tinggi item saat menjadi pembuka halaman,
  * - tinggi area pesan yang benar-benar tersedia di layar.
  */
-export function Paginated<T>({ items, available, renderItem, listClassName, renderPage }: PaginatedProps<T>) {
+export function Paginated<T>({ items, available, renderItem, listClassName, renderPage, fixedArea }: PaginatedProps<T>) {
   const slot = useScreenSlot()
   const measureRef = useRef<HTMLDivElement>(null)
   const measureStartRef = useRef<HTMLDivElement>(null)
@@ -86,7 +91,7 @@ export function Paginated<T>({ items, available, renderItem, listClassName, rend
     const heights = heightsOf(measureRef.current)
     if (heights.length !== items.length) return
     const startHeights = heightsOf(measureStartRef.current)
-    const area = innerHeight(firstListRef.current?.parentElement) ?? available
+    const area = (fixedArea ? null : innerHeight(firstListRef.current?.parentElement)) ?? available
     const next = paginate(heights, area, startHeights.length === heights.length ? startHeights : heights)
     setRanges((prev) => (sameRanges(prev, next) ? prev : next))
   })

@@ -20,7 +20,8 @@ import {
   X,
 } from 'lucide-react'
 import type { NarrationScreenData, NotesScreenData, SearchItem, SearchScreenData, StoryScreenData } from '../parser'
-import { Avatar, HomeIndicator, Img, StatusBar } from './common'
+import { Avatar, HOME_H, HomeIndicator, Img, SCREEN_H, STATUS_H, StatusBar } from './common'
+import { Paginated } from './Paginated'
 import { useCharacter, useIsDark } from './context'
 import { ScreenPage } from './ScreenPage'
 import { cx, longDateLabel } from '../lib/util'
@@ -135,40 +136,52 @@ export function NotesScreen({ data }: { data: NotesScreenData }) {
     accent: dark ? '#ffd60a' : '#e3a400',
     bar: dark ? '#0d0d0d' : '#f7f7f7',
   }
+  // Perkiraan awal; ukuran asli diambil dari DOM (area di bawah judul halaman pertama)
+  const available = SCREEN_H - STATUS_H - 48 - 50 - HOME_H - 80
   return (
-    <ScreenPage style={{ background: p.bg, color: p.text }}>
-      <StatusBar time={data.clock} tone={dark ? 'light' : 'dark'} />
-      <div className="flex h-[48px] shrink-0 items-center justify-between px-2" style={{ color: p.accent }}>
-        <div className="flex items-center text-[17px]">
-          <ChevronLeft size={30} strokeWidth={2.2} />
-          Catatan
-        </div>
-        <div className="flex items-center gap-5 pr-2">
-          <Share size={22} />
-          <div className="flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ border: `1.8px solid ${p.accent}` }}>
-            <Ellipsis size={16} strokeWidth={2.6} />
+    <Paginated
+      items={data.lines}
+      available={available}
+      listClassName="px-5 text-[17px] leading-[24px]"
+      renderItem={(l) => <NoteLine text={l} accent={p.accent} sub={p.sub} />}
+      renderPage={(content, page, total) => (
+        <ScreenPage page={page} total={total} style={{ background: p.bg, color: p.text }}>
+          <StatusBar time={data.clock} tone={dark ? 'light' : 'dark'} />
+          <div className="flex h-[48px] shrink-0 items-center justify-between px-2" style={{ color: p.accent }}>
+            <div className="flex items-center text-[17px]">
+              <ChevronLeft size={30} strokeWidth={2.2} />
+              Catatan
+            </div>
+            <div className="flex items-center gap-5 pr-2">
+              <Share size={22} />
+              <div className="flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ border: `1.8px solid ${p.accent}` }}>
+                <Ellipsis size={16} strokeWidth={2.6} />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-hidden px-5">
-        <div className="pb-3 pt-1 text-center text-[13px]" style={{ color: p.sub }}>
-          {longDateLabel()} pukul {data.clock.replace(':', '.')}
-        </div>
-        <div className="mb-2 text-[28px] font-bold leading-tight">{data.title}</div>
-        <div className="text-[17px] leading-[24px]">
-          {data.lines.map((l, i) => (
-            <NoteLine key={i} text={l} accent={p.accent} sub={p.sub} />
-          ))}
-        </div>
-      </div>
-      <div className="flex h-[50px] shrink-0 items-center justify-between px-6" style={{ color: p.accent, background: p.bar }}>
-        <ListChecks size={23} />
-        <Camera size={23} />
-        <PenLine size={23} />
-        <SquarePen size={23} />
-      </div>
-      <HomeIndicator tone={dark ? 'light' : 'dark'} className={dark ? 'bg-[#0d0d0d]' : 'bg-[#f7f7f7]'} />
-    </ScreenPage>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {page === 0 && (
+              <div className="shrink-0 px-5">
+                <div className="pb-3 pt-1 text-center text-[13px]" style={{ color: p.sub }}>
+                  {longDateLabel()} pukul {data.clock.replace(':', '.')}
+                </div>
+                <div className="mb-2 text-[28px] font-bold leading-tight">{data.title}</div>
+              </div>
+            )}
+            <div className="min-h-0 flex-1 overflow-hidden" style={{ paddingTop: page === 0 ? 0 : 4 }}>
+              {content}
+            </div>
+          </div>
+          <div className="flex h-[50px] shrink-0 items-center justify-between px-6" style={{ color: p.accent, background: p.bar }}>
+            <ListChecks size={23} />
+            <Camera size={23} />
+            <PenLine size={23} />
+            <SquarePen size={23} />
+          </div>
+          <HomeIndicator tone={dark ? 'light' : 'dark'} className={dark ? 'bg-[#0d0d0d]' : 'bg-[#f7f7f7]'} />
+        </ScreenPage>
+      )}
+    />
   )
 }
 
@@ -176,36 +189,54 @@ export function NotesScreen({ data }: { data: NotesScreenData }) {
 // Narasi
 // ---------------------------------------------------------------------------
 
+/** Kelas ukuran teks narasi (ditulis lengkap supaya terbaca Tailwind) */
+const NARRATION_SIZE: Record<number, string> = {
+  14: 'text-[14px]',
+  16: 'text-[16px]',
+  18: 'text-[18px]',
+  20: 'text-[20px]',
+}
+const NARRATION_PAD_Y = 64 // py-16
+const NARRATION_TITLE_H = 48 // judul 16px + mb-8
+const NARRATION_END_H = 60 // mt-10 + ✦ 20px
+
 export function NarrationScreen({ data }: { data: NarrationScreenData }) {
   const dark = useIsDark()
   const chars = data.paragraphs.join(' ').length
   const size = chars > 1400 ? 14 : chars > 900 ? 16 : chars > 500 ? 18 : 20
   const ink = dark ? '#e9e5dc' : '#2c2721'
+  // Ruang teks per halaman: anggap judul & ✦ selalu ada (aman untuk semua halaman)
+  const available = SCREEN_H - NARRATION_PAD_Y * 2 - (data.title ? NARRATION_TITLE_H : 0) - NARRATION_END_H
+  const bg = dark
+    ? 'radial-gradient(120% 90% at 50% 0%, #1f1d1a 0%, #111110 70%)'
+    : 'radial-gradient(120% 90% at 50% 0%, #fffdf7 0%, #f3ede1 75%)'
   return (
-    <ScreenPage
-      frameless
-      className="justify-center"
-      style={{
-        background: dark
-          ? 'radial-gradient(120% 90% at 50% 0%, #1f1d1a 0%, #111110 70%)'
-          : 'radial-gradient(120% 90% at 50% 0%, #fffdf7 0%, #f3ede1 75%)',
-        color: ink,
-      }}
-    >
-      <div className="px-10 py-16">
-        {data.title && (
-          <div className="mb-8 text-center text-[12px] font-semibold uppercase tracking-[0.3em] opacity-60">{data.title}</div>
-        )}
-        <div className="space-y-[0.9em] font-serif" style={{ fontSize: size, lineHeight: 1.7 }}>
-          {data.paragraphs.map((t, i) => (
-            <p key={i} className="whitespace-pre-wrap">
-              {t}
-            </p>
-          ))}
-        </div>
-        <div className="mt-10 text-center text-[14px] tracking-[0.6em] opacity-40">✦ ✦ ✦</div>
-      </div>
-    </ScreenPage>
+    <Paginated
+      items={data.paragraphs}
+      available={available}
+      fixedArea
+      listClassName={cx('px-10 font-serif leading-[1.7]', NARRATION_SIZE[size])}
+      renderItem={(t, _i, pageStart) => (
+        <p className="whitespace-pre-wrap" style={{ paddingTop: pageStart ? 0 : '0.9em' }}>
+          {t}
+        </p>
+      )}
+      renderPage={(content, page, total) => (
+        <ScreenPage page={page} total={total} frameless className="justify-center" style={{ background: bg, color: ink }}>
+          <div style={{ paddingTop: NARRATION_PAD_Y, paddingBottom: NARRATION_PAD_Y }}>
+            {data.title && page === 0 && (
+              <div className="mb-8 px-10 text-center text-[12px] font-semibold uppercase leading-[16px] tracking-[0.3em] opacity-60">
+                {data.title}
+              </div>
+            )}
+            {content}
+            {page === total - 1 && (
+              <div className="mt-10 text-center text-[14px] leading-[20px] tracking-[0.6em] opacity-40">✦ ✦ ✦</div>
+            )}
+          </div>
+        </ScreenPage>
+      )}
+    />
   )
 }
 

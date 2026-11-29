@@ -4,6 +4,7 @@ import type {
   CallMode,
   ChatItem,
   ChatScreenData,
+  ChatPlatform,
   ChatStatus,
   DmItem,
   MessageContent,
@@ -327,6 +328,7 @@ const buildChat: Builder = (b, ctx, id) => {
   let startTime: string | undefined
   let status: ChatStatus | undefined
   let photo: string | undefined
+  let platform: ChatPlatform | undefined
   let theme: ThemeName | undefined
   let clock: string | undefined
 
@@ -341,7 +343,9 @@ const buildChat: Builder = (b, ctx, id) => {
     } else if (photoOpt) {
       if (photoOpt[1].trim()) photo = photoOpt[1].trim()
       else ctx.warn(b.line, 'Foto kosong, contoh: foto: kosan.jpg')
-    } else if (lower === 'grup' || lower === 'group') mode = 'grup'
+    } else if (lower === 'ios' || lower === 'iphone') platform = 'ios'
+    else if (lower === 'android') platform = 'android'
+    else if (lower === 'grup' || lower === 'group') mode = 'grup'
     else if (lower === 'personal' || lower === 'pribadi') mode = 'personal'
     else if (isTime(p)) startTime = normalizeTime(p)!
     else if (lower === 'online') status = { type: 'online' }
@@ -375,6 +379,7 @@ const buildChat: Builder = (b, ctx, id) => {
     startTime: start,
     status,
     photo,
+    platform,
     typing,
     items: items as ChatItem[],
   }

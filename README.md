@@ -246,6 +246,7 @@ Renjun: [react: 😂]
 | `online` | status "online" (chat personal) |
 | `lastseen 17:00` | status "terakhir dilihat hari ini pukul 17.00" |
 | `foto: kosan.jpg` | foto grup/kontak di header: nama gambar di panel **Gambar** atau URL |
+| `ios` / `android` | gaya tampilan WA untuk layar ini saja. Kalau tidak ditulis: Android |
 | teks lain | ditampilkan apa adanya sebagai status |
 
 **Isi:**

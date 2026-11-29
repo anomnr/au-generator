@@ -364,3 +364,18 @@ describe('foto grup di header chat', () => {
     expect(b.warnings).toHaveLength(1)
   })
 })
+
+describe('gaya WA di header chat', () => {
+  it('"ios" / "iphone" / "android" dibaca sebagai gaya, bukan status', () => {
+    const a = parseScript('[chat: Raka | online | iOS]\nRaka: p')
+    expect(a.warnings).toEqual([])
+    const s = a.screens[0] as ChatScreenData
+    expect(s.platform).toBe('ios')
+    expect(s.status).toEqual({ type: 'online' })
+    expect((parseScript('[wa: Raka | iphone]\nRaka: p').screens[0] as ChatScreenData).platform).toBe('ios')
+    expect((parseScript('[chat: Raka | android]\nRaka: p').screens[0] as ChatScreenData).platform).toBe('android')
+    const none = parseScript('[chat: Raka]\nRaka: p').screens[0] as ChatScreenData
+    expect(none.platform).toBeUndefined()
+    expect(none.status).toBeUndefined()
+  })
+})
